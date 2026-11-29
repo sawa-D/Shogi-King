@@ -130,11 +130,19 @@
     }
     return out;
   }
+  // 激化の条件を満たさないときの理由（満たすなら null）
+  function requiresBlock(state, p, d){
+    if(d.requires === 'self' && !state.players[p].gekika) return `${d.name}は自分が激化中のときだけ使えます`;
+    if(d.requires === 'opp' && !state.players[1-p].gekika) return `${d.name}は相手が激化中のときだけ使えます`;
+    return null;
+  }
   // 援軍を出せない理由（出せるなら null）
   function summonBlock(state, p, cardId){
     const card = findCard(state, p, cardId); if(!card) return '手札にないカードです';
     const d = CARDS[card.key];
     if(d.kind !== 'piece') return '駒カードではありません';
+    if(state.phase === 'reap') return '死神が破壊する駒を選んでください';
+    const rq = requiresBlock(state, p, d); if(rq) return rq;
     if(state.moved) return '駒を動かした後は援軍を出せません';
     if(d.cost > state.players[p].mana) return 'マナが足りません';
     if(!summonTargets(state,p).length) return state.ambush ? '陣以外に空きマスがありません' : '陣に空きがありません';
@@ -154,6 +162,7 @@
       if(want.side==='enemy' && !enemy) continue;
       if(!want.king && pc.type==='king') continue;
       if(want.type && pc.type!==want.type) continue;
+      if(want.inMyJin && r !== jinRow(p)) continue;
       if(enemy && guarded(B,r,c)) continue;
       if(want.shift){ const l = leftOf(p,r,c); if(!inB(l.r,l.c) || B[l.r][l.c]) continue; }
       if(picks.some(q => same(q,{r,c}))) continue;
@@ -166,7 +175,9 @@
     const card = findCard(state, p, cardId); if(!card) return '手札にないカードです';
     const d = CARDS[card.key];
     if(d.kind !== 'cmd') return '指令カードではありません';
+    if(state.phase === 'reap') return '死神が破壊する駒を選んでください';
     if(state.moved) return '駒を動かした後は指令を使えません';
+    const rq = requiresBlock(state, p, d); if(rq) return rq;
     if(d.cost > state.players[p].mana) return 'マナが足りません';
     if(card.key === 'fukuhei' && state.ambush) return 'すでに伏兵の効果が出ています';
     const ok = (d.targets || []).every((_, i) => cmdTargets(state, p, card.key, Array(i).fill(null)).length > 0);
@@ -179,6 +190,7 @@
   function moveBlock(state, p, r, c){
     const pc = inB(r,c) && state.board[r][c];
     if(!pc || pc.owner !== p) return '自分の駒ではありません';
+    if(state.phase === 'reap') return '死神が破壊する駒を選んでください';
     if(state.movesLeft <= 0) return `${CARDS[pc.type].name}：このターンはもう駒を動かせません`;
     if(state.locked[pc.id]) return `${CARDS[pc.type].name}：${state.locked[pc.id]}の効果で、このターンは移動できません`;
     return null;
@@ -233,14 +245,20 @@
     const p = state.cur, pl = state.players[p];
     if(state.clock) state.clock.turnStart = now;
     pl.turns++;
+    // 激化：王以外の駒が相手の陣に入ったまま自分のターンを迎えたら激化（一度なったら戻らない）
+    if(!pl.gekika && state.board[jinRow(1-p)].some(pc => pc && pc.owner===p && pc.type!=='king')){
+      pl.gekika = true;
+      events.push({ type:'gekika', p });
+    }
     const base = p === state.first ? CONFIG.MANA_FIRST : CONFIG.MANA_SECOND;
-    pl.maxMana = Math.min(CONFIG.MANA_MAX, base + pl.turns - 1);
+    pl.maxMana = Math.min(pl.gekika ? CONFIG.MANA_MAX_GEKIKA : CONFIG.MANA_MAX, base + pl.turns - 1);
     pl.mana = pl.maxMana;
     state.turn++;
     state.movesLeft = 1; state.moved = false;
     // 縛兵を取った駒は、持ち主の次のターンに動けない
     state.locked = state.bindNext[p]; state.bindNext[p] = {};
     state.ambush = false;
+    state.phase = 'main'; state.reapQueue = [];
     events.push({ type:'turnStart', p, mana: pl.mana, turn: state.turn });
     draw(state, p, 1, events);
   }
@@ -258,7 +276,9 @@
       first, cur: first, turn: 0,
       over: false, winner: null, reason: null,
       board, last: null,
-      players: [0,1].map(() => ({ deck: [], hand: [], mana: 0, maxMana: 0, turns: 0 })),
+      players: [0,1].map(() => ({ deck: [], hand: [], mana: 0, maxMana: 0, turns: 0, gekika: false })),
+      phase: 'main',              // 'main'＝ふつう  'reap'＝ターン終了時に死神が破壊する駒を選んでいる
+      reapQueue: [],              // まだ破壊を選んでいない死神の id
       movesLeft: 0, moved: false,
       locked: {},                 // このターン動けない駒 { 駒id: 理由 }
       ambush: false,              // 伏兵の効果中（次の援軍を陣以外に出す）
@@ -284,9 +304,47 @@
     state.cur = 1 - state.cur;
     startTurn(state, events, now);
   }
-  // 駒を動かしたあと：動かせる回数を使い切った（または動かせる駒がない）なら自動でターン終了
+  // 死神が破壊できる駒：死神の周囲8マスにいる相手の駒（王以外）
+  function reapTargetsFor(state, id){
+    const B = state.board;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      const pc = B[r][c]; if(!pc || pc.id !== id) continue;
+      const out = [];
+      for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+        if(!dr && !dc) continue;
+        const rr=r+dr, cc=c+dc; if(!inB(rr,cc)) continue;
+        const t = B[rr][cc]; if(t && t.owner!==pc.owner && t.type!=='king') out.push({r:rr,c:cc});
+      }
+      return out;
+    }
+    return [];
+  }
+  // 今選んでいる死神（破壊できる駒がない死神は飛ばす）の対象
+  function reapTargets(state){
+    if(state.phase !== 'reap') return [];
+    return reapTargetsFor(state, state.reapQueue[0]);
+  }
+  function currentReaper(state){
+    if(state.phase !== 'reap') return null;
+    const id = state.reapQueue[0];
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const pc = state.board[r][c]; if(pc && pc.id===id) return {r,c}; }
+    return null;
+  }
+  function skipEmptyReapers(state){
+    while(state.reapQueue.length && !reapTargetsFor(state, state.reapQueue[0]).length) state.reapQueue.shift();
+  }
+  // ターンの終わり：死神がいれば、破壊する駒を選ぶ段階に入る。いなければ相手の番へ
+  function endOfTurn(state, events, now){
+    if(state.over) return;
+    const p = state.cur, ids = [];
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const pc = state.board[r][c]; if(pc && pc.owner===p && CARDS[pc.type].reaper) ids.push(pc.id); }
+    state.reapQueue = ids; skipEmptyReapers(state);
+    if(state.reapQueue.length){ state.phase = 'reap'; events.push({ type:'reapStart', p }); }
+    else passTurn(state, events, now);
+  }
+  // 駒を動かしたあと：動かせる回数を使い切った（または動かせる駒がない）ならターン終了
   function afterMove(state, events, now){
-    if(!state.over && !hasLegalMove(state, state.cur)) passTurn(state, events, now);
+    if(!state.over && !hasLegalMove(state, state.cur)) endOfTurn(state, events, now);
   }
 
   // now：今の時刻（ミリ秒）。持ち時間の計算に使う
@@ -301,6 +359,7 @@
     if(action.type === 'resign'){ finish(state, 1-p, 'resign', events); return { ok:true, events }; }
     if(p !== state.cur) return fail('相手の手番です');
     if(isTimeUp(state, now)) return fail('持ち時間が切れています');
+    if(state.phase === 'reap' && action.type !== 'reap') return fail('死神が破壊する駒を選んでください');
 
     switch(action.type){
       case 'summon': {
@@ -335,6 +394,22 @@
                            pl.hand.push({ id: pc.id, key: baseType(pc.type) }); ev.piece = pc.type; break; }
           case 'rakurai':{ const pc = state.board[t.r][t.c]; state.board[t.r][t.c] = null; ev.piece = pc.type; break; }
           case 'ryuka':    state.board[t.r][t.c].type = 'ryu'; break;
+          case 'haisui':   pl.mana += 2; break;
+          case 'geigeki':{ const pc = state.board[t.r][t.c]; state.board[t.r][t.c] = null; ev.piece = pc.type; break; }
+          case 'soukougeki': {
+            // 前にいる駒から順に、前が空いていれば1マス前へ（列ごと前に進める）
+            const f = fwd(p), list = [];
+            for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const pc = state.board[r][c]; if(pc && pc.owner===p && pc.type!=='king' && !state.locked[pc.id]) list.push({r,c}); }
+            list.sort((a,b) => (b.r-a.r)*f);
+            ev.moves = [];
+            for(const q of list){
+              const tr = q.r + f;
+              if(!inB(tr,q.c) || state.board[tr][q.c]) continue;
+              state.board[tr][q.c] = state.board[q.r][q.c]; state.board[q.r][q.c] = null;
+              ev.moves.push({ from:q, to:{r:tr,c:q.c} });
+            }
+            break;
+          }
           case 'toppu': {
             ev.pieces = []; ev.moves = [];
             for(const q of picks){
@@ -392,7 +467,19 @@
         // 駒は必ず1回動かす。動かせる駒が1つもないときだけ、パスしてターンを終えられる
         if(hasLegalMove(state, p)) return fail('駒を1つ動かしてください（動かすとターン終了です）');
         events.push({ type:'pass', p });
-        passTurn(state, events, now);
+        endOfTurn(state, events, now);
+        break;
+      }
+      case 'reap': {
+        // 死神：周囲8マスの相手の駒を1つ破壊（手札には来ない）
+        if(state.phase !== 'reap') return fail('今は選べません');
+        const t = action.target;
+        if(!t || !reapTargets(state).some(x=>same(x,t))) return fail('その駒は選べません');
+        const pc = state.board[t.r][t.c];
+        state.board[t.r][t.c] = null;
+        events.push({ type:'reap', p, piece: pc.type, at: t });
+        state.reapQueue.shift(); skipEmptyReapers(state);
+        if(!state.reapQueue.length){ state.phase = 'main'; passTurn(state, events, now); }
         break;
       }
       default: return fail('不明な操作です');
@@ -430,6 +517,7 @@
     movesFor, launchesFor, attacked, findKing, guarded,
     inCheck, lockReason, isBound, findCard,
     summonTargets, summonBlock, canSummon, cmdTargets, cmdBlock, canCmd, moveBlock, hasLegalMove,
+    reapTargets, currentReaper,
     clockInfo, timeUpAt, isTimeUp, restartTurnClock,
     createGame, apply, forfeit, viewFor,
   };

@@ -32,6 +32,11 @@ function onCard(cardId){
 }
 function onCell(r, c){
   if(!myTurn()) return;
+  // 死神：ターン終了時に破壊する相手の駒を選ぶ
+  if(st.phase === 'reap'){
+    if(Engine.reapTargets(st).some(t=>t.r===r&&t.c===c)){ clearSel(); dispatch({type:'reap', target:{r,c}}); afterAction(); }
+    return;
+  }
   const p = st.cur, sel = ui.sel;
   const t = sel && ui.targets.find(t=>t.r===r&&t.c===c);
   if(t){
@@ -83,13 +88,19 @@ const handCount = pl => pl.handCount ?? pl.hand.length;
 const deckCount = pl => pl.deckCount ?? pl.deck.length;
 function barHtml(p){
   const pl = st.players[p];
-  return `<span class="name">${st.cur===p&&!st.over?'▶ ':''}${escapeHtml(pname(p))}<span class="clock" data-p="${p}">${clockHtml(p)}</span></span>
+  return `<span class="name">${st.cur===p&&!st.over?'▶ ':''}${escapeHtml(pname(p))}${pl.gekika ? '<span class="gk">激化</span>' : ''}<span class="clock" data-p="${p}">${clockHtml(p)}</span></span>
     <span class="mana">${manaStr(pl)}</span>
     <span>手札 ${handCount(pl)}　山札 ${deckCount(pl)}</span>`;
 }
 function render(){
   if(!st) return;
   const v = viewer(), flip = v===1;
+  // 激化：どちらかが激化したら盤面の色を変える
+  $('#app').classList.toggle('gekika', st.players.some(pl => pl.gekika));
+  // 死神の破壊を選ぶ段階：対象を表示する
+  const reaping = st.phase === 'reap' && myTurn();
+  if(reaping){ ui.sel = null; ui.targets = Engine.reapTargets(st); }
+  const reaper = st.phase === 'reap' ? Engine.currentReaper(st) : null;
   const boardEl = $('#board'); boardEl.innerHTML = '';
   for(let vr=0; vr<ROWS; vr++) for(let vc=0; vc<COLS; vc++){
     const r = flip ? ROWS-1-vr : vr, c = flip ? COLS-1-vc : vc;
@@ -101,6 +112,7 @@ function render(){
     if(ui.sel && ui.sel.type==='piece' && ui.targets.some(t=>t.launch && t.fr===r && t.fc===c)) cell.classList.add('launch-src');
     if(ui.sel && ui.sel.type==='piece' && ui.sel.r===r && ui.sel.c===c) cell.classList.add('selected');
     if(ui.sel && ui.sel.picks && ui.sel.picks.some(q=>q.r===r&&q.c===c)) cell.classList.add('selected');
+    if(reaper && reaper.r===r && reaper.c===c) cell.classList.add('selected');
     if(st.last && ((st.last.fr===r&&st.last.fc===c)||(st.last.tr===r&&st.last.tc===c))) cell.classList.add('last');
     if(pc){
       const el = document.createElement('div');
@@ -126,7 +138,7 @@ function render(){
     el.className = 'card ' + (d.kind==='piece' ? 'piece-card' : 'cmd-card') + (usable ? '' : ' dis')
                  + (ui.sel && ui.sel.type==='card' && ui.sel.cardId===card.id ? ' sel' : '');
     el.innerHTML = `<div class="cost">${d.cost}</div><div class="kanji">${d.short}</div>
-      <div class="cname">${d.name}</div><div class="tag">${d.kind==='piece'?'駒':'指令'}</div><div class="cdesc">${d.desc}</div>`;
+      <div class="cname">${d.name}</div><div class="tag">${d.kind==='piece'?'駒':'指令'}${d.requires==='self'?'・激化中':d.requires==='opp'?'・相手激化中':''}</div><div class="cdesc">${d.desc}</div>`;
     el.onclick = () => onCard(card.id);
     handEl.appendChild(el);
   });
@@ -140,9 +152,10 @@ function render(){
     else if(ui.cpuBusy) text = 'CPUが考え中…';
     else if(isOnline() && !netReady()){ text = '接続が切れました。再接続しています…'; warn = true; }
     else if(ui.pending) text = '送信中…';
-    else if(isOnline() && st.cur!==match.you) text = `${pname(st.cur)}の番です`;
+    else if(isOnline() && st.cur!==match.you) text = st.phase === 'reap' ? `${pname(st.cur)}の死神が破壊する駒を選んでいます` : `${pname(st.cur)}の番です`;
     else if(myTurn()){
-      if(Engine.inCheck(st, st.cur)){ text = '王手されています！'; warn = true; }
+      if(st.phase === 'reap'){ text = '死神：破壊する相手の駒を選んでください（ターン終了）'; warn = true; }
+      else if(Engine.inCheck(st, st.cur)){ text = '王手されています！'; warn = true; }
       else if(!Engine.hasLegalMove(st, st.cur)){ text = '動かせる駒がありません。援軍を出すか、パスしてください'; warn = true; }
       else if(st.ambush) text = '伏兵：次に援軍に出す駒は、陣以外の空きマスに出せます';
       else if(st.moved) text = 'もう1回駒を動かしてください（進軍）';
@@ -158,16 +171,19 @@ function render(){
     const b2 = document.createElement('button'); b2.textContent = 'やめる'; b2.onclick = ()=>{ clearSel(); render(); }; pr.appendChild(b2);
   }
   // 動かせる駒が1つもないときだけパスできる
-  $('#btnPass').classList.toggle('hidden', !(myTurn() && !Engine.hasLegalMove(st, st.cur)));
+  $('#btnPass').classList.toggle('hidden', !(myTurn() && st.phase !== 'reap' && !Engine.hasLegalMove(st, st.cur)));
   $('#log').innerHTML = match.log.map((l,i)=>`<div style="opacity:${1-i*.2}">${l}</div>`).join('');
 }
 
 /* ---------- 画面 ---------- */
 // 自分の番になったときに大きく出す「YOUR TURN」（触っても邪魔にならない）
-let turnBannerTimer = null;
-function showTurnBanner(){
+let turnBannerTimer = null, bannerBusyUntil = 0;
+// 盤面の中央に少しだけ出す文字（YOUR TURN・激化！ など）
+function showBanner(text, cls){
   let el = $('#turnBanner');
-  if(!el){ el = document.createElement('div'); el.id = 'turnBanner'; el.setAttribute('role','status'); el.innerHTML = '<span>YOUR TURN</span>'; document.body.appendChild(el); }
+  if(!el){ el = document.createElement('div'); el.id = 'turnBanner'; el.setAttribute('role','status'); el.innerHTML = '<span></span>'; document.body.appendChild(el); }
+  el.querySelector('span').textContent = text;
+  el.dataset.kind = cls || '';
   // 盤面の中央の高さに出す
   const b = $('#board').getBoundingClientRect();
   el.style.top = `${b.top + b.height/2}px`;
@@ -175,6 +191,13 @@ function showTurnBanner(){
   el.classList.add('show');
   clearTimeout(turnBannerTimer);
   turnBannerTimer = setTimeout(() => el.classList.remove('show'), 1300);
+  bannerBusyUntil = Date.now() + 1300;
+}
+// 激化！が出ている最中なら、そのあとに YOUR TURN を出す
+function showTurnBanner(){
+  const wait = bannerBusyUntil - Date.now();
+  if(wait > 0) setTimeout(() => { if(st && !st.over) showBanner('YOUR TURN'); }, wait);
+  else showBanner('YOUR TURN');
 }
 // 画面中央に少しの間だけ出るお知らせ
 let toastTimer = null;
@@ -290,6 +313,9 @@ function showRules(fromMenu){
       <li>動かせる駒が1つもないときだけ、パスしてターンを終えられる</li><li>相手の駒が自分の陣にいると、そのマスには援軍を出せない</li></ul>
     <h3>持ち時間</h3><ul><li>1ターン${CONFIG.TURN_SEC}秒は自由に使える</li><li>それを過ぎると、各自の持ち時間（全体で${CONFIG.BANK_SEC/60}分）から減っていく</li><li>持ち時間が0になったら負け</li></ul>
     <h3>マナ</h3><ul><li>先攻1・後攻2から始まり、毎ターン+1（最大3）</li></ul>
+    <h3>激化</h3><ul><li>王以外の駒が相手の陣に入ったまま、次の自分のターンを迎えると<b>激化</b></li>
+      <li>激化するとマナの上限が${CONFIG.MANA_MAX_GEKIKA}になる。一度激化したら元に戻らない</li>
+      <li>【激化中】のカードは自分が激化しているときだけ、【相手が激化中】のカードは相手が激化しているときだけ使える</li></ul>
     <h3>駒を倒す</h3><ul><li>動いた先の相手の駒を倒せる。倒した駒は自分の手札に加わる</li><li>成りはなし</li></ul>
     <h3>勝利条件</h3><ul><li>相手の王を取ったら勝ち</li><li>山札が切れても負けにならず、引けないだけ</li></ul>
     <h3>デッキ</h3><ul><li>${CONFIG.DECK_SIZE}枚ちょうど</li><li>同じカードは${CONFIG.MAX_COPIES}枚まで（${Object.keys(CONFIG.LIMITS).map(k=>CARDS[k].name).join('・')}は1枚、歩兵は上限なし）</li><li>タイトルの「Myデッキ」で編集できる</li></ul>

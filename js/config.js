@@ -8,6 +8,7 @@ var CONFIG = {
   MANA_FIRST: 1,      // 先攻の開始マナ
   MANA_SECOND: 2,     // 後攻の開始マナ
   MANA_MAX: 3,        // マナ上限
+  MANA_MAX_GEKIKA: 4, // 激化中のマナ上限
   TURN_SEC: 30,       // 1ターンの持ち時間（秒）。これを過ぎると、下の持ち時間から減っていく
   BANK_SEC: 300,      // 各プレイヤーの持ち時間の合計（秒）。0になったら負け
   DECK_SIZE: 20,       // デッキの枚数（ちょうどこの枚数）
@@ -15,13 +16,14 @@ var CONFIG = {
   LIMITS: { hi:1, kaku:1 },  // カードごとの上限（MAX_COPIESより優先）
   UNLIMITED: ['fu'],   // 上限なしのカード
   // 標準デッキ（CPUのデッキ／Myデッキ未作成時に使用）
-  DECK: { fu:5, bakuhei:1, kyo:1, kin:2, sakimori:2, houhei:2, kaku:1, hi:1,  hokyu:1, fukuhei:1, rakurai:1, toppu:1, ryuka:1 },
+  DECK: { fu:5, bakuhei:1, kyo:1, kin:1, shinigami:1, sakimori:2, houhei:2, kaku:1, hi:1,  fukuhei:1, rakurai:1, toppu:1, soukougeki:1, geigeki:1 },
 };
 
 var ORTHO = [[1,0],[-1,0],[0,1],[0,-1]];
 var DIAG  = [[1,1],[1,-1],[-1,1],[-1,-1]];
 // 移動方向は [前方向の量, 横方向の量]（自分から見て）
 // slide は「まっすぐ進める方向」、range はその最大マス数（間に駒があればそこで止まる）
+// requires:'self' は自分が激化中だけ、requires:'opp' は相手が激化中だけ使えるカード
 // token:true はデッキに入れられない駒（王・龍）。base は倒されたときや手札に戻るときの元の駒
 var CARDS = {
   king:   { name:'王将', short:'王', kind:'piece', token:true, cost:0, value:100, step:[...ORTHO,...DIAG], desc:'全方向に1マス' },
@@ -33,6 +35,8 @@ var CARDS = {
   sakimori:{ name:'防人', short:'防', kind:'piece', cost:2, value:3, step:ORTHO, desc:'縦横に1マス。自身と周囲8マスの味方は相手の指令を受けない' },
   houhei: { name:'砲兵', short:'砲', kind:'piece', cost:2, value:2, step:[[1,0]], launcher:true,
             desc:'前に1マス。移動の代わりに、前方3マスの歩兵を2マス先へ撃ち出せる（相手の駒を取ったら歩兵は消える）' },
+  shinigami:{ name:'死神', short:'死', kind:'piece', cost:4, value:6, step:[...ORTHO,...DIAG], requires:'self', reaper:true,
+            desc:'【激化中】全方向に1マス。自分のターン終了時、周囲8マスの相手の駒1つ(王以外)を破壊（手札に来ない）' },
   kaku:   { name:'角行', short:'角', kind:'piece', cost:3, value:5, slide:DIAG, range:2, desc:'斜めに2マス先まで' },
   hi:     { name:'飛車', short:'飛', kind:'piece', cost:3, value:5, slide:ORTHO, range:2, desc:'縦横に2マス先まで' },
   ryu:    { name:'龍',   short:'龍', kind:'piece', token:true, base:'hi', cost:3, value:7, slide:ORTHO, range:2, step:[...ORTHO,...DIAG], desc:'縦横に2マス先まで＋周囲8マス' },
@@ -44,6 +48,12 @@ var CARDS = {
   ryuka:  { name:'龍化', short:'龍', kind:'cmd', cost:1,
             targets:[{side:'own', type:'hi', label:'龍に変える飛車を選んでください'}],
             desc:'盤上の自分の飛車を龍に変える（縦横2マス先まで＋周囲8マス）' },
+  soukougeki:{ name:'総攻撃', short:'総', kind:'cmd', cost:3, requires:'self',
+            desc:'【激化中】自分の駒すべて(王以外)を、前が空いていれば1マス前へ' },
+  haisui: { name:'背水', short:'背', kind:'cmd', cost:1, requires:'opp', desc:'【相手が激化中】このターン、マナ+2' },
+  geigeki:{ name:'迎撃', short:'迎', kind:'cmd', cost:1, requires:'opp',
+            targets:[{side:'enemy', inMyJin:true, label:'破壊する、自分の陣にいる相手の駒を選んでください'}],
+            desc:'【相手が激化中】自分の陣にいる相手の駒1つ(王以外)を破壊' },
   toppu:  { name:'突風', short:'風', kind:'cmd', cost:1,
             targets:[{side:'enemy', king:true, shift:true, label:'左へ動かす相手の駒を選んでください'},
                      {side:'own',   king:true, shift:true, label:'左へ動かす自分の駒を選んでください'}],

@@ -168,7 +168,7 @@ function onServerMessage(m){
     if(started) log('対局開始！');
     else log('対局に再接続しました');
     hideOverlay(); clearSel();
-    if(!m.view.over) startBgm();
+    if(!m.view.over){ startBgm(); if(m.view.players.some(p => p.gekika)) switchToGekikaBgm(); }
   }
   match.you = m.room.you;
   match.names = m.room.players.map(p => p.name);

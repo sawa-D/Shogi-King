@@ -168,3 +168,12 @@ button:disabled{opacity:.4;}
   0%{opacity:0;transform:scale(1.2);} 15%{opacity:1;transform:scale(1);} 75%{opacity:1;} 100%{opacity:0;transform:scale(.97);}
 }
 @media (prefers-reduced-motion:reduce){ #turnBanner.show span{animation:none;opacity:1;} }
+
+/* ---------- 激化 ---------- */
+/* どちらかが激化したら、盤面を赤みのある色に */
+#app.gekika{--board:#d08a5a;--line:#7a2418;--jin:#7a3322;--jin2:#5c2418;}
+#app.gekika #board{box-shadow:0 0 0 2px rgba(200,36,27,.55), 0 0 22px rgba(200,36,27,.35);}
+@media (prefers-reduced-motion:no-preference){ #app.gekika #board{animation:gekikaPulse 2.4s ease-in-out infinite;} }
+@keyframes gekikaPulse{ 50%{box-shadow:0 0 0 2px rgba(200,36,27,.8), 0 0 30px rgba(200,36,27,.55);} }
+.gk{margin-left:6px;padding:1px 6px;border-radius:6px;background:#c8241b;color:#fff;font-size:11px;font-weight:800;}
+#turnBanner[data-kind="gekika"] span{color:#ff6b5b;border-color:#ff6b5b;}

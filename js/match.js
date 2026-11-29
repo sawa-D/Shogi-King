@@ -51,6 +51,8 @@ function describe(ev){
     case 'turnStart': return `${who}のターン（マナ${ev.mana}）`;
     case 'deckEmpty': return `${who}の山札が切れているため引けません`;
     case 'pass':      return `${who}：動かせる駒がないためパス`;
+    case 'gekika':    return `${who}が激化した！（マナ上限${CONFIG.MANA_MAX_GEKIKA}）`;
+    case 'reap':      return `${who}：死神が${N(ev.piece)}を破壊した`;
     case 'summon':    return ev.ambush ? `${who}：${N(ev.card)}を伏兵として送り込んだ！` : `${who}：${N(ev.card)}を援軍に出した`;
     case 'move':
       if(!ev.captured) return `${who}：${N(ev.piece)}が移動した`;
@@ -70,6 +72,9 @@ function describe(ev){
         case 'rakurai': return `${who}：【落雷】${N(ev.piece)}を破壊した`;
         case 'ryuka':   return `${who}：【龍化】飛車が龍になった！`;
         case 'toppu':   return `${who}：【突風】${ev.pieces.map(N).join('と')}を左へ動かした`;
+        case 'soukougeki': return `${who}：【総攻撃】${ev.moves.length}体が前進！`;
+        case 'haisui':  return `${who}：【背水】このターンのマナ+2`;
+        case 'geigeki': return `${who}：【迎撃】${N(ev.piece)}を破壊した`;
       }
       return `${who}：【${N(ev.card)}】`;
     case 'gameOver':
@@ -82,7 +87,8 @@ function describe(ev){
 function handleEvents(events){
   for(const ev of events){
     const m = describe(ev); if(m) log(m);
-    if(ev.type === 'move' || ev.type === 'launch') playSe('move');
+    if(ev.type === 'move' || ev.type === 'launch' || (ev.type === 'command' && ev.card === 'soukougeki')) playSe('move');
+    if(ev.type === 'gekika'){ playSe('gekika'); switchToGekikaBgm(); showBanner(`${pname(ev.p)==='あなた' ? '' : pname(ev.p)+' '}激化！`, 'gekika'); }
     if(ev.type === 'gameOver') stopBgm();
   }
 }

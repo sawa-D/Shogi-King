@@ -3,6 +3,8 @@
 const SOUND = {
   BGM_GAME: 'bgm/bgm1.mp3',              // 対局中のBGM
   SE_MOVE:  '効果音/将棋・駒を指す03.mp3',  // 駒を動かした音
+  SE_GEKIKA: '効果音/激化.mp3',            // 激化した瞬間の音（ファイルを置けば鳴る）
+  BGM_GEKIKA: 'bgm/bgm2.mp3',              // 激化してからのBGM（ファイルを置けば切り替わる）
   BGM_VOLUME: 0.35,
   SE_VOLUME: 0.9,
 };
@@ -22,6 +24,7 @@ function soundUnlock(){
     try {
       sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
       loadSe('move', SOUND.SE_MOVE);
+      loadSe('gekika', SOUND.SE_GEKIKA);
     } catch(e){ sound.ctx = null; }
   }
   if(sound.ctx && sound.ctx.state === 'suspended') sound.ctx.resume().catch(()=>{});
@@ -35,7 +38,7 @@ async function loadSe(name, path){
 }
 function playSe(name){
   if(!sound.on) return;
-  const path = { move: SOUND.SE_MOVE }[name];
+  const path = { move: SOUND.SE_MOVE, gekika: SOUND.SE_GEKIKA }[name];
   if(sound.ctx && sound.buffers[name]){
     const src = sound.ctx.createBufferSource(), gain = sound.ctx.createGain();
     gain.gain.value = SOUND.SE_VOLUME;
@@ -51,16 +54,21 @@ function playSe(name){
   a.play().catch(()=>{});
 }
 
-function startBgm(){
-  if(!sound.bgm){
-    sound.bgm = new Audio(encodeURI(SOUND.BGM_GAME));
-    sound.bgm.loop = true;
-    sound.bgm.volume = SOUND.BGM_VOLUME;
+// path を省くと通常の対局BGM。激化したら SOUND.BGM_GEKIKA に切り替える
+function startBgm(path = SOUND.BGM_GAME){
+  if(!sound.bgm || sound.bgmPath !== path){
+    if(sound.bgm) sound.bgm.pause();
+    const a = new Audio(encodeURI(path));
+    a.loop = true; a.volume = SOUND.BGM_VOLUME;
+    sound.bgm = a; sound.bgmPath = path;
+    // 激化用のファイルがまだ無いときは、通常のBGMに戻す
+    if(path !== SOUND.BGM_GAME) a.addEventListener('error', () => { if(sound.bgm === a) startBgm(); }, { once:true });
   }
   if(!sound.on) return;
   sound.bgm.currentTime = 0;
   sound.bgm.play().catch(()=>{});
 }
+const switchToGekikaBgm = () => { if(sound.bgmPath !== SOUND.BGM_GEKIKA) startBgm(SOUND.BGM_GEKIKA); };
 function stopBgm(){ if(sound.bgm){ sound.bgm.pause(); } }
 const bgmPlaying = () => sound.bgm && !sound.bgm.paused;
 

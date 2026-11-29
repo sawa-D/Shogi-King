@@ -93,6 +93,11 @@
   // 次にする操作を1つ返す
   function nextAction(state, p){
     const pl = state.players[p];
+    // 死神：ターン終了時、価値の一番高い相手の駒を破壊
+    if(state.phase === 'reap'){
+      const ts = E.reapTargets(state).sort((a,b)=>val(state.board[b.r][b.c].type)-val(state.board[a.r][a.c].type));
+      return { type:'reap', p, target: ts[0] };
+    }
     const card = key => pl.hand.find(c => c.key===key && E.canCmd(state,p,c.id));
     const cmd = (c, picks) => ({ type:'command', p, cardId:c.id, picks: picks || [] });
     let c;
@@ -103,6 +108,20 @@
       if(ts.length && val(state.board[ts[0].r][ts[0].c].type) >= 3) return cmd(c, [ts[0]]);
     }
     if((c = card('ryuka'))) return cmd(c, [E.cmdTargets(state,p,'ryuka')[0]]);
+    // 迎撃：自分の陣に入ってきた相手の駒を壊す
+    if((c = card('geigeki'))){
+      const ts = E.cmdTargets(state,p,'geigeki').sort((a,b)=>val(state.board[b.r][b.c].type)-val(state.board[a.r][a.c].type));
+      if(ts.length) return cmd(c, [ts[0]]);
+    }
+    // 総攻撃：2体以上前に出られるなら使う
+    if((c = card('soukougeki'))){
+      const f = E.fwd(p); let n = 0;
+      for(let r=0;r<ROWS;r++) for(let cc=0;cc<COLS;cc++){ const q = state.board[r][cc];
+        if(q && q.owner===p && q.type!=='king' && !state.locked[q.id] && E.inB(r+f,cc) && !state.board[r+f][cc]) n++; }
+      if(n >= 2) return cmd(c);
+    }
+    // 背水：マナが足りなくて出せないカードがあるなら使う
+    if((c = card('haisui')) && pl.hand.some(x => x.id!==c.id && CARDS[x.key].cost > pl.mana && CARDS[x.key].cost <= pl.mana - CARDS.haisui.cost + 2)) return cmd(c);
     if((c = card('toppu'))){ const t = bestToppu(state,p); if(t) return cmd(c, t); }
     // 伏兵：伏兵のコスト＋出せる駒のコストのマナがあれば使う
     if((c = card('fukuhei')) && pl.hand.some(x => CARDS[x.key].kind==='piece' && CARDS[x.key].cost + CARDS.fukuhei.cost <= pl.mana)) return cmd(c);
