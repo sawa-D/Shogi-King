@@ -221,8 +221,10 @@ function showTitle(){
       <button class="primary" id="m7">オンライン対戦</button>
       <button id="m6">Myデッキ</button>
       <button id="m4">ルール</button>
+      <button id="m8" class="news-btn">お知らせ${hasNewsDot() ? '<span class="dot" aria-label="未読あり"></span>' : ''}</button>
     </div>
-    <p id="deckNote"></p>`);
+    <p id="deckNote"></p>
+    <p class="app-ver">v${APP_VERSION}</p>`);
   const my = loadMyDeck();
   $('#deckNote').textContent = my && !Engine.deckErrors(my.cards).length ? `使用デッキ：${my.name}` : '使用デッキ：標準デッキ';
   $('#m6').onclick = () => openDeckBuilder();
@@ -231,6 +233,9 @@ function showTitle(){
   $('#m3').onclick = () => newGame('2p',0);
   $('#m4').onclick = () => showRules();
   $('#m7').onclick = () => showOnlineMenu();
+  $('#m8').onclick = () => showNewsList();
+  // アップデート後、最初の1回だけお知らせを出す
+  if(hasUnreadNews()) showNewsPopup();
 }
 function showMenu(){
   if(!st){ showTitle(); return; }

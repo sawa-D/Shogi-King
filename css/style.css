@@ -188,3 +188,16 @@ button:disabled{opacity:.4;}
 .fx-piece{width:84%;height:88%;margin:6% auto 0;background:var(--piece);color:var(--pieceText);display:flex;align-items:center;justify-content:center;
   clip-path:polygon(50% 0%,88% 18%,100% 100%,0% 100%,12% 18%);font-weight:800;font-size:calc(var(--cell)*.42);padding-top:12%;}
 .fx-piece.enemy{transform:rotate(180deg);background:#e6c08a;}
+
+/* ---------- お知らせ ---------- */
+.news-btn{position:relative;}
+.news-btn .dot{position:absolute;top:8px;right:12px;width:10px;height:10px;border-radius:50%;background:#e5483b;box-shadow:0 0 0 2px var(--panel);}
+.app-ver{margin:6px 0 0;font-size:11px !important;color:var(--muted);opacity:.7;}
+.news{text-align:left;}
+.news-item{padding:12px 0;border-bottom:1px solid #4a3527;}
+.news-item:last-child{border-bottom:0;}
+.news-head{display:flex;gap:10px;align-items:baseline;}
+.news-ver{font-weight:800;color:var(--accent);font-size:13px;}
+.news-date{font-size:12px;color:var(--muted);}
+.news-item h3{margin:4px 0 6px;font-size:16px;}
+.news-item ul{margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--text);}
