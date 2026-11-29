@@ -91,6 +91,7 @@ function handleEvents(events){
     if(ev.type === 'gekika'){ playSe('gekika'); switchToGekikaBgm(); showBanner(`${pname(ev.p)==='あなた' ? '' : pname(ev.p)+' '}激化！`, 'gekika'); }
     if(ev.type === 'gameOver') stopBgm();
   }
+  playEffects(events);   // 盤面を描き直したあとに、効果の演出を出す
 }
 
 /* ---------- 操作 ---------- */

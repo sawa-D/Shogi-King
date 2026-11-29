@@ -122,6 +122,7 @@ function render(){
       el.textContent = pc.type==='king' && pc.owner===1 ? '玉' : CARDS[pc.type].short;
       cell.appendChild(el);
     }
+    cell.dataset.r = r; cell.dataset.c = c;   // 演出で、マスの位置を探すのに使う
     cell.onclick = () => onCell(r,c);
     boardEl.appendChild(cell);
   }

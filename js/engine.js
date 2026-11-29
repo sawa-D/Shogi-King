@@ -386,6 +386,7 @@
         }
         pl.hand.splice(pl.hand.indexOf(card), 1); pl.mana -= d.cost;
         const t = picks[0], ev = { type:'command', p, card: card.key };
+        if(t) ev.at = { r:t.r, c:t.c };   // 対象のマス（画面の演出に使う）
         switch(card.key){
           case 'shingun': state.movesLeft++; break;
           case 'fukuhei': state.ambush = true; break;

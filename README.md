@@ -89,6 +89,7 @@ Shogi-King/
 │  ├─ sound.js    BGMと効果音（使うファイル名と音量もここ）
 │  ├─ match.js    対局の進行（操作をエンジンに渡し、結果でログ・音・画面を更新）
 │  ├─ ui.js       対局画面の描画とタップ操作、メニュー
+│  ├─ effects.js  効果の演出（落雷の稲妻・突風の風・死神の斬撃など。見た目だけでルールには関係しない）
 │  ├─ deck.js     Myデッキ（デッキビルド画面）
 │  └─ online.js   オンライン対戦（サーバーとの通信、ルーム作成・参加、再接続、残り時間）
 ├─ server/        オンライン対戦サーバー（Cloudflare Workers + Durable Objects）
@@ -99,7 +100,7 @@ Shogi-King/
    ├─ selfplay.js     エンジンの動作確認（node tests/selfplay.js）
    └─ server-test.mjs 対戦サーバーの動作確認
 ```
-JavaScript は config → engine → cpu → storage → sound → match → online → ui → deck の順に読み込まれます。
+JavaScript は config → engine → cpu → storage → sound → match → online → ui → effects → deck の順に読み込まれます。
 
 ## エンジンの仕組み
 - 対局の状態（state）はただのデータで、そのまま JSON にして通信で送れる
