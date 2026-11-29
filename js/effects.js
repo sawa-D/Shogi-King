@@ -61,15 +61,6 @@ function fxShake(strength){
   $('#board').animate([{transform:'translate(0,0)'},{transform:`translate(${s}px,${-s/2}px)`},{transform:`translate(${-s}px,${s/2}px)`},
     {transform:`translate(${s/2}px,0)`},{transform:'translate(0,0)'}], { duration: 300 });
 }
-// 使った指令の名前を、盤面の上の方に少しだけ出す
-function fxCardName(key, p){
-  const b = $('#board').getBoundingClientRect(), d = CARDS[key];
-  const el = fxSpawn(`<span>【${d.name}】</span>`, { left:px(b.left), width:px(b.width), top:px(b.top + b.height*0.08) },
-    [{opacity:0, transform:'translateY(8px)'}, {opacity:1, transform:'translateY(0)', offset:.15}, {opacity:1, offset:.75}, {opacity:0, transform:'translateY(-6px)'}],
-    { duration: 1100 });
-  el.classList.add('fx-name', d.requires === 'self' ? 'req-self' : d.requires === 'opp' ? 'req-opp' : 'normal');
-}
-
 /* ---------- 効果ごとの演出 ---------- */
 const FX = {
   // 落雷：空から稲妻が落ちて、駒が砕ける
@@ -182,7 +173,6 @@ function playEffects(events){
     for(const ev of events){
       const enemyOf = p => p !== v;   // その持ち主の駒が、見ている人にとって相手の駒か
       if(ev.type === 'command'){
-        fxCardName(ev.card, ev.p);
         if(ev.card === 'rakurai' && ev.at) FX.lightning(ev.at, ev.piece, enemyOf(1-ev.p));
         if(ev.card === 'geigeki' && ev.at) FX.reticle(ev.at, ev.piece, enemyOf(1-ev.p));
         if(ev.card === 'tettai'  && ev.at) FX.smoke(ev.at, ev.piece);

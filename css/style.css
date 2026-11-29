@@ -188,7 +188,3 @@ button:disabled{opacity:.4;}
 .fx-piece{width:84%;height:88%;margin:6% auto 0;background:var(--piece);color:var(--pieceText);display:flex;align-items:center;justify-content:center;
   clip-path:polygon(50% 0%,88% 18%,100% 100%,0% 100%,12% 18%);font-weight:800;font-size:calc(var(--cell)*.42);padding-top:12%;}
 .fx-piece.enemy{transform:rotate(180deg);background:#e6c08a;}
-.fx-name{display:flex;justify-content:center;}
-.fx-name span{padding:4px 14px;border-radius:999px;font-weight:800;font-size:15px;letter-spacing:1px;color:#fff;background:rgba(47,127,193,.92);box-shadow:0 2px 10px rgba(0,0,0,.4);}
-.fx-name.req-self span{background:rgba(200,36,27,.92);}
-.fx-name.req-opp span{background:rgba(46,139,87,.92);}
