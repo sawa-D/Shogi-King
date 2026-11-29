@@ -137,7 +137,7 @@ function render(){
     const el = document.createElement('div');
     el.className = 'card ' + (d.kind==='piece' ? 'piece-card' : 'cmd-card') + (usable ? '' : ' dis')
                  + (ui.sel && ui.sel.type==='card' && ui.sel.cardId===card.id ? ' sel' : '');
-    el.innerHTML = `<div class="cost">${d.cost}</div><div class="kanji">${d.short}</div>
+    el.innerHTML = `<div class="cost${d.requires ? ' req-'+d.requires : ''}">${d.cost}</div><div class="kanji">${d.short}</div>
       <div class="cname">${d.name}</div><div class="tag">${d.kind==='piece'?'駒':'指令'}${d.requires==='self'?'・激化中':d.requires==='opp'?'・相手激化中':''}</div><div class="cdesc">${d.desc}</div>`;
     el.onclick = () => onCard(card.id);
     handEl.appendChild(el);
@@ -315,7 +315,7 @@ function showRules(fromMenu){
     <h3>マナ</h3><ul><li>先攻1・後攻2から始まり、毎ターン+1（最大3）</li></ul>
     <h3>激化</h3><ul><li>王以外の駒が相手の陣に入ったまま、次の自分のターンを迎えると<b>激化</b></li>
       <li>激化するとマナの上限が${CONFIG.MANA_MAX_GEKIKA}になる。一度激化したら元に戻らない</li>
-      <li>【激化中】のカードは自分が激化しているときだけ、【相手が激化中】のカードは相手が激化しているときだけ使える</li></ul>
+      <li>【激化中】のカードは自分が激化しているときだけ、【相手が激化中】のカードは相手が激化しているときだけ使える</li><li>カードのマナの色：<b style="color:#ff6b5b">赤</b>＝激化中だけ、<b style="color:#5fd08f">緑</b>＝相手が激化中だけ使える</li></ul>
     <h3>駒を倒す</h3><ul><li>動いた先の相手の駒を倒せる。倒した駒は自分の手札に加わる</li><li>成りはなし</li></ul>
     <h3>勝利条件</h3><ul><li>相手の王を取ったら勝ち</li><li>山札が切れても負けにならず、引けないだけ</li></ul>
     <h3>デッキ</h3><ul><li>${CONFIG.DECK_SIZE}枚ちょうど</li><li>同じカードは${CONFIG.MAX_COPIES}枚まで（${Object.keys(CONFIG.LIMITS).map(k=>CARDS[k].name).join('・')}は1枚、歩兵は上限なし）</li><li>タイトルの「Myデッキ」で編集できる</li></ul>

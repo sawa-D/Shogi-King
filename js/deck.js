@@ -32,7 +32,7 @@ function cardRow(k){
   const lim = Engine.cardLimit(k);
   const canAdd = n < lim && total < CONFIG.DECK_SIZE;
   return `<div class="dk-row ${n ? 'in' : ''} ${d.kind==='piece' ? 'piece-card' : 'cmd-card'}">
-    <div class="dk-kanji">${d.short}<span class="cost">${d.cost}</span></div>
+    <div class="dk-kanji">${d.short}<span class="cost${d.requires ? ' req-'+d.requires : ''}">${d.cost}</span></div>
     <div class="dk-info"><b>${d.name}</b><small>${d.desc}</small><small class="lim">${lim===Infinity ? '上限なし' : `${lim}枚まで`}</small></div>
     <div class="dk-ctrl">
       <button data-k="${k}" data-d="-1" ${n ? '' : 'disabled'} aria-label="${d.name}を減らす">−</button>

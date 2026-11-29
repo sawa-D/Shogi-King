@@ -177,3 +177,6 @@ button:disabled{opacity:.4;}
 @keyframes gekikaPulse{ 50%{box-shadow:0 0 0 2px rgba(200,36,27,.8), 0 0 30px rgba(200,36,27,.55);} }
 .gk{margin-left:6px;padding:1px 6px;border-radius:6px;background:#c8241b;color:#fff;font-size:11px;font-weight:800;}
 #turnBanner[data-kind="gekika"] span{color:#ff6b5b;border-color:#ff6b5b;}
+/* マナの色：赤＝自分が激化中だけ使える、緑＝相手が激化中だけ使える */
+.cost.req-self{background:#c8241b !important;}
+.cost.req-opp{background:#2e8b57 !important;}
