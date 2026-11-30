@@ -190,8 +190,19 @@ button:disabled{opacity:.4;}
 .fx-piece.enemy{transform:rotate(180deg);background:#e6c08a;}
 
 /* ---------- お知らせ ---------- */
+/* タイトル画面の右上の小さなボタン（ルール・お知らせ） */
+.corner-btns{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px);display:flex;gap:8px;}
+button.mini{padding:8px 14px;min-height:36px;font-size:13px;border-radius:999px;background:var(--panel);border:1px solid #5a4030;}
 .news-btn{position:relative;}
-.news-btn .dot{position:absolute;top:8px;right:12px;width:10px;height:10px;border-radius:50%;background:#e5483b;box-shadow:0 0 0 2px var(--panel);}
+.news-btn .dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#e5483b;box-shadow:0 0 0 2px var(--bg);}
+/* お知らせ：見出しと×は固定、中身だけスクロール */
+.box.news-box{display:flex;flex-direction:column;overflow:hidden;padding:0;}
+.news-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 10px 10px 22px;border-bottom:1px solid #4a3527;}
+.news-top h2{margin:0;font-size:18px;text-align:left;}
+button.x{width:44px;height:44px;padding:0;flex:none;font-size:24px;line-height:1;border-radius:50%;background:transparent;color:var(--muted);}
+button.x:hover,button.x:focus-visible{background:#4a3527;color:var(--text);}
+.news-body{overflow:auto;padding:4px 22px 18px;}
+button.link{background:none;color:var(--accent);font-size:13px;padding:10px 0 0;text-decoration:underline;}
 .app-ver{margin:6px 0 0;font-size:11px !important;color:var(--muted);opacity:.7;}
 .news{text-align:left;}
 .news-item{padding:12px 0;border-bottom:1px solid #4a3527;}

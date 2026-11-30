@@ -210,7 +210,7 @@ function showToast(msg, isError){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = isError ? 'err' : ''; }, 1600);
 }
-function showOverlay(html){ const o=$('#overlay'); o.innerHTML = `<div class="box">${html}</div>`; o.classList.remove('hidden'); }
+function showOverlay(html, cls){ const o=$('#overlay'); o.innerHTML = `<div class="box${cls ? ' '+cls : ''}">${html}</div>`; o.classList.remove('hidden'); }
 function hideOverlay(){ $('#overlay').classList.add('hidden'); }
 function showTitle(){
   showOverlay(`<h1>Shogi King</h1><p>将棋 × カードバトル</p>
@@ -220,11 +220,14 @@ function showTitle(){
       <button id="m3">2人で対戦（1台を交代で操作）</button>
       <button class="primary" id="m7">オンライン対戦</button>
       <button id="m6">Myデッキ</button>
-      <button id="m4">ルール</button>
-      <button id="m8" class="news-btn">お知らせ${hasNewsDot() ? '<span class="dot" aria-label="未読あり"></span>' : ''}</button>
     </div>
     <p id="deckNote"></p>
     <p class="app-ver">v${APP_VERSION}</p>`);
+  // ルールとお知らせは、画面の右上に小さく置く
+  $('#overlay').insertAdjacentHTML('beforeend', `<div class="corner-btns">
+    <button id="m4" class="mini">ルール</button>
+    <button id="m8" class="mini news-btn">お知らせ${hasNewsDot() ? '<span class="dot" aria-label="未読あり"></span>' : ''}</button>
+  </div>`);
   const my = loadMyDeck();
   $('#deckNote').textContent = my && !Engine.deckErrors(my.cards).length ? `使用デッキ：${my.name}` : '使用デッキ：標準デッキ';
   $('#m6').onclick = () => openDeckBuilder();
