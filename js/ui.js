@@ -210,6 +210,11 @@ function showToast(msg, isError){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = isError ? 'err' : ''; }, 1600);
 }
+// 見出しと右上の×は固定で、中身だけスクロールする画面（お知らせ・ルール）
+function sheetFrame(title, body){
+  return `<div class="sheet-top"><h2>${title}</h2><button class="x" id="shX" aria-label="閉じる">×</button></div>
+    <div class="sheet-body">${body}</div>`;
+}
 function showOverlay(html, cls){ const o=$('#overlay'); o.innerHTML = `<div class="box${cls ? ' '+cls : ''}">${html}</div>`; o.classList.remove('hidden'); }
 function hideOverlay(){ $('#overlay').classList.add('hidden'); }
 function showTitle(){
@@ -314,7 +319,7 @@ function showResult(){
 function showRules(fromMenu){
   const pieces = Object.entries(CARDS).filter(([k,d])=>d.kind==='piece'&&!d.token).map(([k,d])=>`<li>${d.name}（${d.cost}マナ）${d.desc}</li>`).join('');
   const cmds = Object.entries(CARDS).filter(([k,d])=>d.kind==='cmd').map(([k,d])=>`<li>${d.name}（${d.cost}マナ）${d.desc}</li>`).join('');
-  showOverlay(`<h2>ルール</h2><div class="rules">
+  showOverlay(sheetFrame('ルール', `<div class="rules">
     <h3>盤面</h3><ul><li>${COLS}×${ROWS}。いちばん手前の行が自分の<b>陣</b></li><li>お互いの王は自分の陣の真ん中からスタート</li><li>陣にもほかのマスと同じように入れる</li></ul>
     <h3>手番</h3><ul><li>①カードを1枚引く</li><li>②マナの範囲で、手札の駒を自分の陣の空いているマスに置く＝<b>援軍</b>（何枚でも）</li>
       <li>③駒を<b>必ず1つ動かす</b>（援軍で出した駒もすぐ動かせる）。動かすと自動でターン終了</li>
@@ -330,8 +335,8 @@ function showRules(fromMenu){
     <h3>デッキ</h3><ul><li>${CONFIG.DECK_SIZE}枚ちょうど</li><li>同じカードは${CONFIG.MAX_COPIES}枚まで（${Object.keys(CONFIG.LIMITS).map(k=>CARDS[k].name).join('・')}は1枚、歩兵は上限なし）</li><li>タイトルの「Myデッキ」で編集できる</li></ul>
     <h3>駒カード</h3><ul>${pieces}</ul>
     <h3>指令カード</h3><ul>${cmds}</ul>
-  </div><div class="btns"><button class="primary" id="rc">閉じる</button></div>`);
-  $('#rc').onclick = () => { if(fromMenu) showMenu(); else if(!st || st.over) showTitle(); else if(ui.handoff) showHandoff(); else hideOverlay(); };
+  </div>`), 'sheet');
+  $('#shX').onclick = () => { if(fromMenu) showMenu(); else if(!st || st.over) showTitle(); else if(ui.handoff) showHandoff(); else hideOverlay(); };
 }
 
 $('#btnPass').onclick = () => { if(myTurn()) passTurn(); };

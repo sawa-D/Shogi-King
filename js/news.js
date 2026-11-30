@@ -54,21 +54,16 @@ function newsHtml(n){
   </div>`;
 }
 // アップデート後の最初の1回だけ出すポップアップ
-// 見出しと右上の×は固定で、中身だけスクロールする
-function newsFrame(title, body, foot){
-  return `<div class="news-top"><h2>${title}</h2><button class="x" id="nwX" aria-label="閉じる">×</button></div>
-    <div class="news-body"><div class="news">${body}</div>${foot || ''}</div>`;
-}
 function showNewsPopup(){
-  showOverlay(newsFrame('アップデートのお知らせ', newsHtml(NEWS[0]),
-    '<button class="link" id="nwAll">過去のお知らせを見る</button>'), 'news-box');
+  showOverlay(sheetFrame('アップデートのお知らせ', `<div class="news">${newsHtml(NEWS[0])}</div>
+    <button class="link" id="nwAll">過去のお知らせを見る</button>`), 'sheet');
   markNewsSeen();
-  $('#nwX').onclick = showTitle;
+  $('#shX').onclick = showTitle;
   $('#nwAll').onclick = showNewsList;
 }
 // これまでのお知らせの一覧
 function showNewsList(){
   markNewsSeen(); lsSet(NEWS_LIST_KEY, APP_VERSION);
-  showOverlay(newsFrame('お知らせ', NEWS.map(newsHtml).join('')), 'news-box');
-  $('#nwX').onclick = showTitle;
+  showOverlay(sheetFrame('お知らせ', `<div class="news">${NEWS.map(newsHtml).join('')}</div>`), 'sheet');
+  $('#shX').onclick = showTitle;
 }

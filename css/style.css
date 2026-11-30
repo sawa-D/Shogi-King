@@ -54,7 +54,11 @@ button:disabled{opacity:.4;}
 #controls button{flex:1;}
 #btnPass{flex:2;}
 #log{width:100%;font-size:11px;color:var(--muted);line-height:1.5;min-height:50px;}
-#overlay{position:fixed;inset:0;background:rgba(10,6,4,.92);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px;}
+#overlay{position:fixed;inset:0;background:rgba(10,6,4,.92);display:flex;align-items:center;justify-content:center;z-index:10;
+  /* iPhone の時計・電池の表示（上）とホームバー（下）にかからないように */
+  --safe-top:calc(max(env(safe-area-inset-top), 24px) + 12px);--safe-bottom:calc(max(env(safe-area-inset-bottom), 12px) + 12px);
+  padding:var(--safe-top) 16px var(--safe-bottom);}
+#overlay .box{max-height:calc(100vh - var(--safe-top) - var(--safe-bottom));max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));}
 #overlay.hidden{display:none;}
 .box{background:var(--panel);border-radius:16px;padding:22px;max-width:420px;width:100%;max-height:88vh;overflow:auto;text-align:center;}
 .box h1{margin:0 0 4px;font-size:30px;letter-spacing:2px;color:var(--accent);}
@@ -191,17 +195,17 @@ button:disabled{opacity:.4;}
 
 /* ---------- お知らせ ---------- */
 /* タイトル画面の右上の小さなボタン（ルール・お知らせ） */
-.corner-btns{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 12px);display:flex;gap:8px;}
+.corner-btns{position:absolute;top:calc(max(env(safe-area-inset-top), 24px) + 10px);right:calc(env(safe-area-inset-right) + 14px);display:flex;gap:8px;}
 button.mini{padding:8px 14px;min-height:36px;font-size:13px;border-radius:999px;background:var(--panel);border:1px solid #5a4030;}
 .news-btn{position:relative;}
 .news-btn .dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#e5483b;box-shadow:0 0 0 2px var(--bg);}
-/* お知らせ：見出しと×は固定、中身だけスクロール */
-.box.news-box{display:flex;flex-direction:column;overflow:hidden;padding:0;}
-.news-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 10px 10px 22px;border-bottom:1px solid #4a3527;}
-.news-top h2{margin:0;font-size:18px;text-align:left;}
+/* お知らせ・ルール：見出しと×は固定、中身だけスクロール */
+.box.sheet{display:flex;flex-direction:column;overflow:hidden;padding:0;}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 10px 10px 22px;border-bottom:1px solid #4a3527;}
+.sheet-top h2{margin:0;font-size:18px;text-align:left;}
 button.x{width:44px;height:44px;padding:0;flex:none;font-size:24px;line-height:1;border-radius:50%;background:transparent;color:var(--muted);}
 button.x:hover,button.x:focus-visible{background:#4a3527;color:var(--text);}
-.news-body{overflow:auto;padding:4px 22px 18px;}
+.sheet-body{overflow:auto;padding:4px 22px 18px;}
 button.link{background:none;color:var(--accent);font-size:13px;padding:10px 0 0;text-decoration:underline;}
 .app-ver{margin:6px 0 0;font-size:11px !important;color:var(--muted);opacity:.7;}
 .news{text-align:left;}
