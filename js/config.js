@@ -36,7 +36,7 @@ var CARDS = {
   houhei: { name:'砲兵', short:'砲', kind:'piece', cost:2, value:2, step:[[1,0]], launcher:true,
             desc:'前に1マス。移動の代わりに、前方3マスの歩兵を2マス先へ撃ち出せる（相手の駒を取ったら歩兵は消える）' },
   shinigami:{ name:'死神', short:'死', kind:'piece', cost:4, value:6, step:[...ORTHO,...DIAG], requires:'self', reaper:true,
-            desc:'【激化中】全方向に1マス。自分のターン終了時、周囲8マスの相手の駒1つ(王以外)を破壊（手札に来ない）' },
+            desc:'【激化中】全方向に1マス。自分のターン終了時、周囲8マスの相手の駒1つ(王以外)を破壊' },
   kaku:   { name:'角行', short:'角', kind:'piece', cost:3, value:5, slide:DIAG, range:2, desc:'斜めに2マス先まで' },
   hi:     { name:'飛車', short:'飛', kind:'piece', cost:3, value:5, slide:ORTHO, range:2, desc:'縦横に2マス先まで' },
   ryu:    { name:'龍',   short:'龍', kind:'piece', token:true, base:'hi', cost:3, value:7, slide:ORTHO, range:2, step:[...ORTHO,...DIAG], desc:'縦横に2マス先まで＋周囲8マス' },
