@@ -192,3 +192,13 @@ function opponentDisconnectText(){
   if(!opp || opp.connected || !opp.discAt) return '';
   return `相手の接続が切れました。再接続を待っています（あと${Math.max(0, Math.ceil((opp.discAt + net.room.disconnectLimitMs - serverNow())/1000))}秒で相手の負け）`;
 }
+
+/* ---------- アプリ版（Expo の mobile フォルダ）との連携 ---------- */
+// アプリ版は URL に ?app=1 を付けて開く。上下の余白はアプリ側でとるので、ページ側の余白を小さくする
+try { if(new URLSearchParams(location.search).get('app')) document.documentElement.classList.add('in-app'); } catch(e){}
+// アプリが裏に回った／戻ったことを、アプリ版から知らせてもらう（WebView では画面の切り替えに気づけないことがあるため）
+window.SK_onAppState = active => {
+  if(!active){ if(sound.bgm) sound.bgm.pause(); return; }
+  if(sound.on && st && !st.over && sound.bgm) sound.bgm.play().catch(()=>{});
+  if(net.code && !net.leaving && !net.ws){ net.retry = 0; connectRoom(net.code); }
+};

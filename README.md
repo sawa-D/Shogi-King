@@ -93,6 +93,9 @@ Shogi-King/
 │  ├─ effects.js  効果の演出（落雷の稲妻・突風の風・死神の斬撃など。見た目だけでルールには関係しない）
 │  ├─ deck.js     Myデッキ（デッキビルド画面）
 │  └─ online.js   オンライン対戦（サーバーとの通信、ルーム作成・参加、再接続、残り時間）
+├─ mobile/        アプリ版（Expo）。Web 版を WebView で表示する枠
+│  ├─ App.js        画面の上下の余白、読み込み中・通信エラーの画面、裏に回ったときの処理
+│  └─ app.json      アプリ名・アイコン・バンドルIDなどの設定
 ├─ server/        オンライン対戦サーバー（Cloudflare Workers + Durable Objects）
 │  ├─ src/index.js  ルーム・審判・持ち時間・切断の判定
 │  ├─ wrangler.jsonc  Cloudflare の設定
@@ -160,6 +163,25 @@ JavaScript は config → engine → cpu → storage → sound → match → onl
 見た目の調整など、お知らせを出すほどではない変更は、`APP_VERSION` を上げずにそのまま反映すればポップアップは出ない。
 
 アップデート後に最初にタイトル画面を開くと、お知らせが1回だけポップアップで出る。お知らせ一覧を開くまで、タイトル右上の「お知らせ」ボタンに赤い点が付く。はじめて遊ぶ人には出さない。
+
+## アプリ版（Expo）を iPhone で確認する（Expo Go）
+1. iPhone に App Store から **Expo Go** をインストールする（SDK 58 対応版）
+2. PC で
+   ```
+   cd C:\Users\keisy\Documents\iphone_app\Shogi-King\mobile
+   npm install
+   npx expo start
+   ```
+3. 表示された QR コードを iPhone のカメラで読み取ると、Expo Go で開く
+   - PC と iPhone は同じ Wi-Fi に。つながらないときは `npx expo start --tunnel`
+- アプリ版が表示するのは本番（GitHub Pages）の Web 版。ゲームの変更は main に反映すればアプリ版にも出る（アプリの作り直しは不要）
+- Myデッキなどの保存はアプリの中に別に保存される（Safari で作ったデッキは引き継がれない）
+
+### App Store に出すまで（予定）
+- Apple Developer Program（年額）に登録する
+- アイコン・起動画面・バンドルID（`app.json`）を決める
+- `eas build --platform ios` で Expo のクラウドでビルド（Mac は不要）→ TestFlight で確認 → 審査に出す
+- 注意：Web サイトをそのまま包んだだけのアプリは、審査ガイドライン4.2（最低限の機能）で断られることがある。オフラインでも遊べる・アプリならではの機能（振動など）を足すなどの対策を検討する
 
 ## データの保存について
 Myデッキはブラウザの localStorage に保存されます（端末・ブラウザごと）。

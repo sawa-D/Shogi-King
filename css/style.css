@@ -216,3 +216,8 @@ button.link{background:none;color:var(--accent);font-size:13px;padding:10px 0 0;
 .news-date{font-size:12px;color:var(--muted);}
 .news-item h3{margin:4px 0 6px;font-size:16px;}
 .news-item ul{margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--text);}
+
+/* アプリ版（Expo）の中で開いたとき：上下の余白はアプリ側でとっているので小さく */
+.in-app #overlay{--safe-top:16px;--safe-bottom:12px;}
+.in-app .corner-btns{top:12px;}
+.in-app #app{padding-top:6px;padding-bottom:8px;}
