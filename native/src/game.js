@@ -1,8 +1,9 @@
 // ルールエンジンとの「つなぎ役」
 // engine.js / cpu.js は Web 版・サーバーと同じファイルをそのまま使う（ルールを1か所で管理するため）
 import Engine from '../../js/engine.js';
+import Cpu from '../../js/cpu.js';
 
-export { Engine };
+export { Engine, Cpu };
 export const { CONFIG, CARDS, ROWS, COLS } = Engine;
 
 // 新しい対局を作る（今はお互い標準デッキ、先手は自分）
