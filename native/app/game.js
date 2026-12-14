@@ -1,5 +1,6 @@
 // 対局画面（CPU 戦）
 // タイトル画面から /game?first=0（先攻）や /game?first=1（後攻）で開かれる
+import { useState, useEffect } from 'react';
 import { View, Text, Alert, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -8,6 +9,7 @@ import Hand from '../src/Hand';
 import Log from '../src/Log';
 import Button from '../src/Button';
 import { useGame, ME, CPU } from '../src/useGame';
+import { loadPlayDeck } from '../src/storage';
 import { colors } from '../src/colors';
 
 export default function Game() {
@@ -15,7 +17,20 @@ export default function Game() {
   const params = useLocalSearchParams();
   const first = params.first === '1' ? 1 : 0;
 
-  const game = useGame(first);
+  // 使うデッキを読み込む。読み込みが終わるまでは対局を始めない
+  const [deck, setDeck] = useState(null);
+  useEffect(() => {
+    loadPlayDeck().then(d => setDeck(d.cards));
+  }, []);
+
+  if (!deck) return <SafeAreaView style={styles.screen} />;   // 読み込み中（一瞬なので何も出さない）
+  return <Match first={first} deck={deck} />;
+}
+
+// 対局の中身（デッキが決まってから表示する）
+// フックは「毎回同じ順番で呼ぶ」決まりがあるので、読み込み中かどうかで分ける部分は、別の部品にしている
+function Match({ first, deck }) {
+  const game = useGame(first, deck);
   const { state, sel, message, myTurn } = game;
   const me = state.players[ME];
   const cpu = state.players[CPU];

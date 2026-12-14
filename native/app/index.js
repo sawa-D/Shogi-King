@@ -1,11 +1,23 @@
 // タイトル画面
+import { useState, useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { loadPlayDeck } from '../src/storage';
 import Button from '../src/Button';
 import { colors } from '../src/colors';
 
 export default function Title() {
+  const [deckName, setDeckName] = useState('');
+
+  // この画面が表示されるたびに（Myデッキから戻ってきたときも）、使うデッキの名前を読み直す
+  // useEffect は「最初の1回」だけなので、ここでは useFocusEffect を使う
+  useFocusEffect(
+    useCallback(() => {
+      loadPlayDeck().then(deck => setDeckName(deck.name));
+    }, [])
+  );
+
   return (
     <SafeAreaView style={styles.screen}>
       {/* 右上の小さなボタン */}
@@ -21,8 +33,9 @@ export default function Title() {
           {/* router.push(行き先) で、新しい画面を上に重ねる。? の後ろは画面に渡す情報 */}
           <Button label="CPUと対戦（先攻）" onPress={() => router.push('/game?first=0')} />
           <Button label="CPUと対戦（後攻）" onPress={() => router.push('/game?first=1')} />
+          <Button label="Myデッキ" sub onPress={() => router.push('/deck')} />
         </View>
-        <Text style={styles.note}>Myデッキ・オンライン対戦は、これから作ります</Text>
+        <Text style={styles.note}>使用デッキ：{deckName}</Text>
       </View>
     </SafeAreaView>
   );

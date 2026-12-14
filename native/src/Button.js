@@ -4,19 +4,22 @@
 //   onPress … 押されたときに呼ぶ関数
 //   small   … true なら小さいボタン（右上の「ルール」など）
 //   sub     … true なら目立たない色のボタン
+//   disabled … true なら押せない（薄く表示する）
 import { Pressable, Text, StyleSheet } from 'react-native';
 import { colors } from './colors';
 
-export default function Button({ label, onPress, small, sub }) {
+export default function Button({ label, onPress, small, sub, disabled }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       // pressed … 指で押している間だけ true になる。押している間は少し暗くする
       style={({ pressed }) => [
         styles.button,
         small && styles.small,
         sub && styles.sub,
         pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       <Text style={[styles.text, small && styles.smallText, sub && styles.subText]}>{label}</Text>
@@ -44,6 +47,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  disabled: {
+    opacity: 0.35,
   },
   text: {
     color: colors.pieceText,
