@@ -165,17 +165,29 @@ JavaScript は config → engine → cpu → storage → sound → match → onl
 アップデート後に最初にタイトル画面を開くと、お知らせが1回だけポップアップで出る。お知らせ一覧を開くまで、タイトル右上の「お知らせ」ボタンに赤い点が付く。はじめて遊ぶ人には出さない。
 
 ## アプリ版（Expo）を iPhone で確認する（Expo Go）
-1. iPhone に App Store から **Expo Go** をインストールする（SDK 58 対応版）
-2. PC で
+Expo Go で開くと、**PC で動かしているテスト版**（`div` の内容）が表示される。友達が遊んでいる本番には影響しない。
+
+初回だけ：iPhone に App Store から **Expo Go** をインストールし、PC で `mobile` フォルダの `npm install` を実行する。
+
+毎回の手順（コマンドプロンプトを2つ使う）
+1. 1つ目のウィンドウ：テスト版のゲームとテスト用サーバーを起動（閉じずにそのまま）
+   ```
+   cd C:\Users\keisy\Documents\iphone_app\Shogi-King
+   git checkout div
+   git pull
+   cd mobile
+   npm run test-servers
+   ```
+2. 2つ目のウィンドウ：Expo を起動
    ```
    cd C:\Users\keisy\Documents\iphone_app\Shogi-King\mobile
-   npm install
    npx expo start
    ```
-3. 表示された QR コードを iPhone のカメラで読み取ると、Expo Go で開く
-   - PC と iPhone は同じ Wi-Fi に。つながらないときは `npx expo start --tunnel`
-- アプリ版が表示するのは本番（GitHub Pages）の Web 版。ゲームの変更は main に反映すればアプリ版にも出る（アプリの作り直しは不要）
-- Myデッキなどの保存はアプリの中に別に保存される（Safari で作ったデッキは引き継がれない）
+3. 表示された QR コードを iPhone のカメラで読み取る → Expo Go でテスト版が開く（左下に「テスト版」と出る）
+- PC と iPhone は同じ Wi-Fi に。Windows で「ファイアウォールの許可」が出たら「許可」
+- PC のブラウザでも `http://localhost:8080/index.html?server=http://localhost:8787` を開けば、同じテスト版で遊べる（iPhone と対戦もできる）
+- 終わったら、それぞれのウィンドウで Ctrl+C を押して止める
+- 本番用にビルドしたアプリ（App Store に出すもの）は、必ず本番を表示する
 
 ### App Store に出すまで（予定）
 - Apple Developer Program（年額）に登録する

@@ -9,9 +9,25 @@ import { ActivityIndicator, AppState, Linking, Pressable, StyleSheet, Text, View
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import Constants from 'expo-constants';
 
-// 表示するゲームのURL（本番の GitHub Pages）
-const GAME_URL = 'https://sawa-d.github.io/Shogi-King/?app=1';
+// 本番のゲーム（GitHub Pages）。友達が遊んでいるのと同じもの
+const PROD_URL = 'https://sawa-d.github.io/Shogi-King/?app=1';
+
+// テスト版：Expo Go で開発中（npx expo start）のときは、PC で動かしているテスト版を表示する
+//   PC で `npm run test-servers` を実行しておくと、
+//   ゲーム（ポート8080）とテスト用サーバー（ポート8787）が PC の中で動く
+//   PC のアドレスは Expo が知っているので、自動で使う（手で入力する必要はない）
+function testUrl() {
+  const host = (Constants.expoConfig?.hostUri || '').split(':')[0];
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(host)) return null;   // トンネル接続などでは使えない
+  return `http://${host}:8080/index.html?app=1&server=http://${host}:8787`;
+}
+const TEST_URL = __DEV__ ? testUrl() : null;
+// 本番用にビルドしたアプリは、必ず本番を表示する
+const GAME_URL = TEST_URL || PROD_URL;
+const IS_TEST = !!TEST_URL;
+
 // アプリの中で開いてよいサイト（これ以外のリンクは Safari で開く）
 const ALLOWED_HOSTS = ['sawa-d.github.io', 'shogi-king-server.sawa-d.workers.dev'];
 
@@ -39,6 +55,7 @@ export default function App() {
     try {
       const host = new URL(req.url).host;
       if (req.url.startsWith('about:') || ALLOWED_HOSTS.includes(host)) return true;
+      if (IS_TEST && req.url.startsWith(TEST_URL.split('/index.html')[0])) return true;
     } catch (e) { return true; }
     Linking.openURL(req.url);
     return false;
@@ -51,7 +68,9 @@ export default function App() {
         {failed ? (
           <View style={styles.center}>
             <Text style={styles.title}>つながりませんでした</Text>
-            <Text style={styles.text}>インターネットに接続できるか確かめて、もう一度お試しください。</Text>
+            <Text style={styles.text}>{IS_TEST
+              ? 'PC でテスト版が動いているか（npm run test-servers）、PC と iPhone が同じ Wi-Fi か確かめてください。'
+              : 'インターネットに接続できるか確かめて、もう一度お試しください。'}</Text>
             <Pressable style={styles.button} onPress={retry} accessibilityRole="button">
               <Text style={styles.buttonText}>再読み込み</Text>
             </Pressable>
@@ -91,6 +110,9 @@ export default function App() {
             onContentProcessDidTerminate={() => webRef.current?.reload()}
           />
         )}
+        {IS_TEST && (
+          <View pointerEvents="none" style={styles.badge}><Text style={styles.badgeText}>テスト版</Text></View>
+        )}
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -105,4 +127,7 @@ const styles = StyleSheet.create({
   text: { color: '#b9a48a', fontSize: 14, textAlign: 'center', lineHeight: 22 },
   button: { backgroundColor: ACCENT, paddingVertical: 12, paddingHorizontal: 28, borderRadius: 10 },
   buttonText: { color: '#2a1a08', fontSize: 16, fontWeight: '700' },
+  // テスト版を表示しているときの目印（左下）
+  badge: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(200,36,27,.85)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });
