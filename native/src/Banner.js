@@ -13,9 +13,9 @@ export default function Banner({ banner, onDone }) {
   useEffect(() => {
     // 出てくる → しばらく止まる → 消える、を順番に（sequence）
     Animated.sequence([
-      Animated.spring(v, { toValue: 1, friction: 6, useNativeDriver: true }),   // バネのように「ポン」と出る
+      Animated.spring(v, { toValue: 1, friction: 6, useNativeDriver: false }),   // バネのように「ポン」と出る
       Animated.delay(gekika ? 700 : 450),
-      Animated.timing(v, { toValue: 2, duration: 250, useNativeDriver: true }),
+      Animated.timing(v, { toValue: 2, duration: 250, useNativeDriver: false }),
     ]).start(() => onDone());   // start(関数) … 全部終わったら呼ばれる
   }, []);
 

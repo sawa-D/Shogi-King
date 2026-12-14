@@ -10,17 +10,20 @@
 //   gekika       … true なら自分が激化中（盤面のふちを赤く光らせる）
 //   me           … 自分の席（0 か 1）。1 のときは盤面を180度ひっくり返して、自分の陣が下に来るようにする
 //
-// 位置の考え方：エンジンの (r, c) はいつも同じ。画面に描く位置だけを、me に合わせて変える
+// 位置の考え方：
+//   - エンジンの (r, c) はいつも同じ。画面に描く位置だけを、me に合わせて変える（toView）
+//   - マス・駒・演出は、どれも cellXY（Fx.js）の同じ計算で位置を決める。
+//     置き方をそろえておくと、端末によって配置の計算が少し違っても、マスと駒がずれない
 //
 // 盤面は3枚の層を重ねて作る
 //   1. マスの層（色・「陣」の文字・タップを受け取る）
 //   2. 駒の層（駒が動くとき、ほかのマスに隠れずに滑っていけるように、マスとは別にする）
 //   3. 演出の層・文字の層
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Animated, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { ROWS, COLS } from './game';
 import Piece, { GAP } from './Piece';
-import FxLayer from './Fx';
+import FxLayer, { cellXY } from './Fx';
 import Banner from './Banner';
 import { colors } from './colors';
 
@@ -29,9 +32,9 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   const flip = me === 1;
   const toView = (r, c) => (flip ? { r: ROWS - 1 - r, c: COLS - 1 - c } : { r, c });
 
-  // 画面の幅に合わせて、1マスの大きさを決める（最大 64）
-  const { width } = useWindowDimensions();
-  const size = Math.min(Math.floor((width - 32) / COLS), 64);
+  // 画面の大きさに合わせて、1マスの大きさを決める（幅の92%と高さの53%に収まるように。最大 60）
+  const { width, height } = useWindowDimensions();
+  const size = Math.floor(Math.min((width * 0.92 - (COLS + 1) * GAP) / COLS, (height * 0.53) / ROWS, 60));
   const boardW = COLS * size + (COLS + 1) * GAP;
   const boardH = ROWS * size + (ROWS + 1) * GAP;
 
@@ -40,7 +43,7 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   useEffect(() => {
     if (!shake || !shake.strength) return;
     const s = shake.strength;
-    const to = toValue => Animated.timing(shakeX, { toValue, duration: 60, useNativeDriver: true });
+    const to = toValue => Animated.timing(shakeX, { toValue, duration: 60, useNativeDriver: false });
     Animated.sequence([to(s), to(-s), to(s / 2), to(-s / 2), to(0)]).start();
   }, [shake && shake.key]);   // key が変わったときだけ揺らす
 
@@ -50,8 +53,8 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
     if (!gekika) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 900, useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0.3, duration: 900, useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 1, duration: 900, useNativeDriver: false }),
+        Animated.timing(glow, { toValue: 0.3, duration: 900, useNativeDriver: false }),
       ])
     );
     loop.start();
@@ -76,37 +79,39 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   const last = state.last;
   const isLastCell = (r, c) => !!last && ((last.fr === r && last.fc === c) || (last.tr === r && last.tc === c));
 
-  // 盤面にある駒を、画面の場所つきの一覧にする
+  // マスの一覧と、駒の一覧（どちらも画面の位置つき）
+  const cells = [];
   const pieces = [];
-  state.board.forEach((row, r) => row.forEach((piece, c) => { if (piece) pieces.push({ piece, ...toView(r, c) }); }));
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const v = toView(r, c);
+      cells.push({ r, c, v });
+      const piece = state.board[r][c];
+      if (piece) pieces.push({ piece, v });
+    }
+  }
 
   return (
     <Animated.View style={[styles.board, { width: boardW, height: boardH, transform: [{ translateX: shakeX }] }]}>
-      {/* 1. マスの層（画面の上の行から順に並べる。それぞれのマスがエンジンのどのマスかは toView で求める） */}
-      {[...Array(ROWS)].map((_, vr) => (
-        <View key={vr} style={styles.row}>
-          {[...Array(COLS)].map((_, vc) => {
-            const { r, c } = toView(vr, vc);
-            return (
-              <Cell
-                key={vc}
-                row={vr}
-                empty={!state.board[r][c]}
-                size={size}
-                mark={markOf(r, c)}
-                isLast={isLastCell(r, c)}
-                onPress={() => onCellPress(r, c)}
-              />
-            );
-          })}
-        </View>
+      {/* 1. マスの層 */}
+      {cells.map(({ r, c, v }) => (
+        <Cell
+          key={`${r}-${c}`}
+          pos={cellXY(v, size)}
+          row={v.r}
+          empty={!state.board[r][c]}
+          size={size}
+          mark={markOf(r, c)}
+          isLast={isLastCell(r, c)}
+          onPress={() => onCellPress(r, c)}
+        />
       ))}
 
       {/* 2. 駒の層（タップは下のマスに通す） */}
-      <View pointerEvents="none" style={styles.layer}>
-        {pieces.map(({ piece, r, c }) => (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {pieces.map(({ piece, v }) => (
           // key を駒の id にする → 駒が動いても「同じ駒」として扱われ、前の場所から滑らせられる
-          <PlacedPiece key={piece.id} piece={piece} r={r} c={c} size={size} enemy={piece.owner !== me} />
+          <PlacedPiece key={piece.id} piece={piece} pos={cellXY(v, size)} size={size} enemy={piece.owner !== me} />
         ))}
       </View>
 
@@ -124,19 +129,24 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   );
 }
 
-// 駒1つ。画面の場所 (r,c) が変わったら、前の場所から新しい場所へ滑らせる
-function PlacedPiece({ piece, r, c, size, enemy }) {
-  const x = GAP + c * (size + GAP);
-  const y = GAP + r * (size + GAP);
-  // ValueXY … x と y の2つを持つ Animated.Value
-  const pos = useRef(new Animated.ValueXY({ x, y })).current;
+// 駒1つ。置く場所は left・top で決め、動いたときだけ「前の場所との差」を 0 に向けて縮めて、滑って見せる
+// （止まっているときの位置はアニメーションに頼らないので、何があっても正しいマスに表示される）
+function PlacedPiece({ piece, pos, size, enemy }) {
+  const prev = useRef(pos);   // 前に描いた場所
+  const offset = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
 
-  useEffect(() => {
-    Animated.timing(pos, { toValue: { x, y }, duration: 220, useNativeDriver: true }).start();
-  }, [x, y]);   // 場所が変わったときだけ動かす
+  // useLayoutEffect … 画面に描かれる「直前」に動く。新しい場所に一瞬だけ表示されてから戻る、というちらつきを防ぐ
+  useLayoutEffect(() => {
+    const dx = prev.current.x - pos.x;
+    const dy = prev.current.y - pos.y;
+    prev.current = pos;
+    if (!dx && !dy) return;
+    offset.setValue({ x: dx, y: dy });   // まず前の場所に見えるようにずらしてから
+    Animated.timing(offset, { toValue: { x: 0, y: 0 }, duration: 220, useNativeDriver: false }).start();   // 新しい場所へ
+  }, [pos.x, pos.y]);
 
   return (
-    <Animated.View style={[styles.placed, { width: size, height: size, transform: pos.getTranslateTransform() }]}>
+    <Animated.View style={[styles.placed, { left: pos.x, top: pos.y, width: size, height: size, transform: offset.getTranslateTransform() }]}>
       <Piece type={piece.type} enemy={enemy} size={size} />
     </Animated.View>
   );
@@ -153,15 +163,15 @@ const markColors = {
 };
 
 // 1マス分の部品（駒は描かない。駒は「駒の層」が描く）
-// row … 画面の上から何行目か
-function Cell({ row, empty, size, mark, isLast, onPress }) {
+//   pos … 盤面の中での位置 { x, y }   row … 画面の上から何行目か
+function Cell({ pos, row, empty, size, mark, isLast, onPress }) {
   // 画面の一番下の行＝自分の陣、一番上の行＝相手の陣
   const isMyJin = row === ROWS - 1;
   const isEnemyJin = row === 0;
   const bg = isMyJin ? colors.jinMine : isEnemyJin ? colors.jinEnemy : colors.board;
 
   return (
-    <Pressable onPress={onPress} style={[styles.cell, { width: size, height: size, backgroundColor: bg }]}>
+    <Pressable onPress={onPress} style={[styles.cell, { left: pos.x, top: pos.y, width: size, height: size, backgroundColor: bg }]}>
       {/* 目立たせる色を、マスの上に重ねる */}
       {mark && <View style={[styles.overlay, { backgroundColor: markColors[mark] }]} />}
       {isLast && !mark && <View style={styles.lastMark} />}
@@ -173,15 +183,10 @@ function Cell({ row, empty, size, mark, isLast, onPress }) {
 const styles = StyleSheet.create({
   board: {
     backgroundColor: colors.line, // 枠線の色（マスのすきまから見える）
-    padding: GAP,
-    gap: GAP,
     borderRadius: 6,
   },
-  row: {
-    flexDirection: 'row', // 横に並べる（React Native のふつうは縦並び）
-    gap: GAP,
-  },
   cell: {
+    position: 'absolute',
     alignItems: 'center',     // 横方向の中央
     justifyContent: 'center', // 縦方向の中央
   },
@@ -190,18 +195,14 @@ const styles = StyleSheet.create({
   },
   lastMark: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderWidth: 3,
+    borderColor: 'rgba(255,235,120,0.55)',
   },
   jinText: {
     color: 'rgba(255,255,255,0.13)',
   },
-  layer: {
-    ...StyleSheet.absoluteFillObject,
-  },
   placed: {
     position: 'absolute',
-    left: 0,
-    top: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

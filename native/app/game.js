@@ -2,18 +2,15 @@
 // タイトル画面から /game?first=0（先攻）や /game?first=1（後攻）で開かれる
 // 画面の中身は MatchView（オンライン対戦と共通）。ここでは CPU 戦だけの部分を書く
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import MatchView from '../src/MatchView';
 import Button from '../src/Button';
-import SoundButton from '../src/SoundButton';
 import { useGame } from '../src/useGame';
 import { loadPlayDeck } from '../src/storage';
 import { playBgm, stopBgm } from '../src/sound';
 import { confirmDialog } from '../src/confirm';
-import { useNow } from '../src/Clock';
-import { resultReason } from '../src/describe';
 import { colors } from '../src/colors';
 
 export default function Game() {
@@ -36,7 +33,6 @@ export default function Game() {
 function Match({ first, deck }) {
   const game = useGame(first, deck);
   const { state } = game;
-  const now = useNow(0, !state.over);   // 持ち時間の表示のため、0.25秒ごとに描き直す（対局中だけ）
 
   // 対局画面が出たら BGM を流し、画面を閉じたら止める
   useEffect(() => {
@@ -44,8 +40,8 @@ function Match({ first, deck }) {
     return () => stopBgm();   // 片付け：この画面がなくなるときに呼ばれる
   }, []);
 
-  // 「メニュー」：対局中なら本当にやめるか確認してから、タイトルに戻る
-  function quit() {
+  // メニューの「タイトルに戻る」：対局中なら本当にやめるか確認してから
+  function toTitle() {
     if (state.over) { router.back(); return; }
     confirmDialog('対局をやめますか？', 'タイトルに戻ります', 'やめる', () => router.back());
   }
@@ -57,18 +53,12 @@ function Match({ first, deck }) {
       names={game.names}
       input={game.input}
       events={game.events}
-      now={now}
-      topRight={<>
-        <SoundButton />
-        <Button label="メニュー" small sub onPress={quit} />
-      </>}
-      overPanel={
-        <View style={styles.over}>
-          <Text style={styles.reason}>{resultReason(state.reason, state.winner === game.me)}</Text>
-          <View style={styles.overButtons}>
-            <Button label="もう一度" onPress={game.restart} />
-            <Button label="タイトルへ" sub onPress={() => router.back()} />
-          </View>
+      waitingText="CPUが考え中…"
+      onTitle={toTitle}
+      resultExtra={
+        <View style={styles.overButtons}>
+          <Button label="もう一度" onPress={game.restart} />
+          <Button label="タイトルへ" sub onPress={() => router.back()} />
         </View>
       }
     />
@@ -77,7 +67,5 @@ function Match({ first, deck }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  over: { alignItems: 'center', gap: 8 },
-  reason: { color: colors.text, fontSize: 14 },
   overButtons: { flexDirection: 'row', gap: 12 },
 });

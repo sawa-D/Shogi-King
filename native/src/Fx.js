@@ -10,8 +10,8 @@ import Piece, { GAP } from './Piece';
 
 // ---------- 共通の道具 ----------
 
-// マス (r,c) の左上の位置（盤面の枠の太さ＝GAP も含める）
-const cellXY = (at, size) => ({ x: GAP + at.c * (size + GAP), y: GAP + at.r * (size + GAP) });
+// マス (r,c) の左上の位置（盤面の枠の太さ＝GAP も含める）。盤面（Board.js）もこの計算でマスと駒を置く
+export const cellXY = (at, size) => ({ x: GAP + at.c * (size + GAP), y: GAP + at.r * (size + GAP) });
 // マスの中心
 const cellCenter = (at, size) => { const p = cellXY(at, size); return { x: p.x + size / 2, y: p.y + size / 2 }; };
 
@@ -22,7 +22,7 @@ function useAnim(duration, delay = 0) {
   useEffect(() => {
     Animated.sequence([
       Animated.delay(delay),
-      Animated.timing(v, { toValue: 1, duration, useNativeDriver: true }),
+      Animated.timing(v, { toValue: 1, duration, useNativeDriver: false }),
     ]).start();
   }, []);
   return v;

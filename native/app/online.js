@@ -7,11 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import MatchView from '../src/MatchView';
 import Button from '../src/Button';
-import SoundButton from '../src/SoundButton';
 import { useOnline } from '../src/useOnline';
 import { useNow } from '../src/Clock';
 import { loadName } from '../src/online';
-import { resultReason } from '../src/describe';
 import { confirmDialog } from '../src/confirm';
 import { colors } from '../src/colors';
 
@@ -126,22 +124,16 @@ function Waiting({ online }) {
 
 // ---------- 対局 ----------
 function OnlineMatch({ online }) {
-  const { view: state, me, room } = online;
-  const now = useNow(online.offset, !state.over);   // 持ち時間の表示のため、0.25秒ごとに描き直す
-  const opp = room.players[1 - me];
+  const { view: state, me } = online;
 
-  // 上に出す一言（通信の様子を優先して出す）
-  let status = null;
-  if (!state.over && !online.netOk) status = '接続が切れました。つなぎ直しています…';
-  else if (!state.over && opp && !opp.connected && opp.discAt) {
-    const left = Math.max(0, Math.ceil((opp.discAt + room.disconnectLimitMs - now) / 1000));
-    status = `相手の接続が切れました（あと${left}秒で相手の負け）`;
+  // メニューの「降参する」「タイトルに戻る」
+  // 画面を閉じると useOnline の片付けで leave が送られ、対局中ならサーバーが降参として扱う
+  function resign() {
+    confirmDialog('降参しますか？', 'あなたの負けになり、タイトルに戻ります', '降参する', () => router.back());
   }
-
-  function quit() {
+  function toTitle() {
     if (state.over) { router.back(); return; }
-    confirmDialog('降参しますか？', '対局をやめると、あなたの負けになります', '降参する', () => router.back());
-    // 画面を閉じると useOnline の片付けで leave が送られ、サーバーが降参として扱う
+    resign();
   }
 
   return (
@@ -151,22 +143,37 @@ function OnlineMatch({ online }) {
       names={online.names}
       input={online.input}
       events={online.events}
-      now={now}
-      status={status}
+      clockOffset={online.offset}
       busy={online.pending}
-      topRight={<>
-        <SoundButton />
-        <Button label="メニュー" small sub onPress={quit} />
-      </>}
-      overPanel={<Result online={online} />}
+      waitingText={`${online.names[1 - me]}の番です`}
+      notice={<NetNotice online={online} />}
+      onTitle={toTitle}
+      onResign={resign}
+      resultExtra={<Rematch online={online} />}
     />
   );
 }
 
-// 対局後：結果と再戦
-function Result({ online }) {
+// 通信の様子（自分の接続が切れた／相手の接続が切れた）
+// 相手の残り秒数を数えるため、この部品だけ 0.25秒ごとに描き直す
+function NetNotice({ online }) {
   const { view: state, me, room } = online;
-  const youWin = state.winner === me;
+  const opp = room.players[1 - me];
+  const oppGone = !state.over && opp && !opp.connected && opp.discAt;
+  const now = useNow(online.offset, !!oppGone);
+  let text = null;
+  if (!state.over && !online.netOk) text = '接続が切れました。つなぎ直しています…';
+  else if (oppGone) {
+    const left = Math.max(0, Math.ceil((opp.discAt + room.disconnectLimitMs - now) / 1000));
+    text = `相手の接続が切れました。再接続を待っています（あと${left}秒で相手の負け）`;
+  }
+  if (!text) return null;
+  return <Text style={styles.notice}>{text}</Text>;
+}
+
+// 対局後：再戦
+function Rematch({ online }) {
+  const { me, room } = online;
   const rm = room.rematch || [false, false];
   const opp = room.players[1 - me];
   const oppGone = !opp || !opp.connected;
@@ -176,14 +183,13 @@ function Result({ online }) {
   else if (rm[1 - me]) note = `${opp.name}さんが再戦を希望しています`;
 
   return (
-    <View style={styles.result}>
-      <Text style={styles.reason}>{resultReason(state.reason, youWin)}</Text>
+    <>
       {!!note && <Text style={styles.hint}>{note}</Text>}
       <View style={styles.row}>
         <Button label="もう一度対戦する" onPress={online.rematch} disabled={rm[me] || oppGone || !online.netOk} />
         <Button label="タイトルへ" sub onPress={() => router.back()} />
       </View>
-    </View>
+    </>
   );
 }
 
@@ -205,7 +211,6 @@ const styles = StyleSheet.create({
   warn: { color: '#ff6b5b', fontSize: 14, minHeight: 20, textAlign: 'center' },
   roomCode: { color: colors.accent, fontSize: 48, fontWeight: 'bold', letterSpacing: 8, marginVertical: 8 },
   hint: { color: colors.muted, fontSize: 12, textAlign: 'center' },
-  result: { alignItems: 'center', gap: 8 },
-  reason: { color: colors.text, fontSize: 14 },
   row: { flexDirection: 'row', gap: 10 },
+  notice: { color: '#ff8a80', fontSize: 12, textAlign: 'center' },
 });

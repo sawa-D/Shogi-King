@@ -1,5 +1,6 @@
-// 持ち時間の表示（オンライン対戦用）
-// サーバーの時計と端末の時計は少しずれているので、offset（ずれ）を足して「サーバーの今」を使う
+// 持ち時間の表示
+// サーバーの時計と端末の時計は少しずれているので、offset（ずれ）を足して「サーバーの今」を使う（CPU 戦は 0）
+// 0.25秒ごとに描き直すのは、この時計の文字だけ。盤面などは描き直さない（無駄に重くしないため）
 import { useState, useEffect } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { Engine } from './game';
@@ -23,7 +24,8 @@ const fmt = ms => {
 
 // p 番の人の時間
 //   手番中は「このターンの残り秒数」と「持ち時間」。ターンの秒数を使い切ると持ち時間が減っていく
-export function ClockText({ state, p, now }) {
+export function ClockText({ state, p, offset = 0 }) {
+  const now = useNow(offset, !state.over && state.cur === p);   // 動いている時計だけ、0.25秒ごとに描き直す
   const info = Engine.clockInfo(state, now);
   if (!info) return null;
   const bank = info.bank[p];

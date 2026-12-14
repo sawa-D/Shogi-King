@@ -1,43 +1,33 @@
-// 起きたことの記録を表示する部品
-// ScrollView … 中身が枠より大きいとき、指でスクロールできる入れ物
-import { ScrollView, Text, StyleSheet } from 'react-native';
+// 起きたことの記録を表示する部品（Web 版と同じく、画面のいちばん下に新しい順で4行）
+import { View, Text, StyleSheet } from 'react-native';
 import { colors } from './colors';
 
-export default function Log({ lines }) {
+// max … 表示する行数（ふつうは4行。画面の高さが小さい端末では2行）
+export default function Log({ lines, max = 4 }) {
+  const shown = lines.length ? lines.slice(0, max) : ['対局開始！'];
   return (
-    <ScrollView style={styles.box} contentContainerStyle={styles.content}>
-      {lines.length === 0 && <Text style={[styles.line, styles.newest]}>対局開始！</Text>}
-      {lines.map((line, i) => (
-        // 一番新しい行（先頭）だけ明るくする
-        <Text key={logKey(lines, i)} style={[styles.line, i === 0 && styles.newest]}>
+    <View style={styles.box}>
+      {shown.map((line, i) => (
+        // 同じ文章が何度も出ることがあるので、文章ではなく「何行目か」を key にする
+        <Text key={i} style={[styles.line, i === 0 && styles.newest]} numberOfLines={1}>
           {line}
         </Text>
       ))}
-    </ScrollView>
+    </View>
   );
 }
-
-// 同じ文章が何度も出ることがあるので、「後ろから数えて何番目か」を key にする
-// （新しい行が先頭に増えても、古い行の key は変わらない）
-const logKey = (lines, i) => lines.length - i;
 
 const styles = StyleSheet.create({
   box: {
     width: '100%',
-    maxHeight: 64,
-    backgroundColor: colors.panel,
-    borderRadius: 8,
-  },
-  content: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: 2,
   },
   line: {
     color: colors.muted,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 16,
   },
   newest: {
-    color: colors.text,
+    color: colors.text,   // いちばん新しい行だけ明るく
   },
 });

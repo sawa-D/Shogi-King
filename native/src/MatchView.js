@@ -1,49 +1,63 @@
 // 対局画面の中身（CPU 戦とオンライン対戦で共通）
+// 並びは Web 版と同じ：相手のバー → 盤面 → 自分のバー → 説明 → 手札 → ボタン → 起きたことの記録
 // 受け取るもの（props）
 //   state, me, names … 対局の状態・自分の席・2人の名前
 //   input            … useInput の戻り値（タップの係）
 //   events           … useEvents の戻り値（記録・演出の係）
-//   now              … 持ち時間を出すときの「今」（オンラインだけ。CPU 戦では渡さない）
-//   status           … 上に出す一言を差し替えたいとき（「相手の接続が切れました」など）
-//   topRight         … 右上に置くボタン
-//   overPanel        … 対局が終わったときに下に出すもの（「もう一度」ボタンなど）
+//   clockOffset      … 持ち時間の時計のずれ（オンラインはサーバーとのずれ。CPU 戦は 0）
+//   notice           … 説明の下に出す注意（「相手の接続が切れました」など）
 //   busy             … true なら「送信中…」（オンラインで、サーバーの返事を待っている間）
-import { View, Text, StyleSheet } from 'react-native';
+//   waitingText      … 相手の番のときの説明（「CPUが考え中…」など）
+//   onTitle          … メニューの「タイトルに戻る」
+//   onResign         … メニューの「降参する」（オンラインだけ）
+//   resultExtra      … 対局後に出すもの（「もう一度」ボタンなど）
+import { useState, useEffect } from 'react';
+import { View, Text, Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import Board from './Board';
 import Hand from './Hand';
 import Log from './Log';
 import Button from './Button';
 import { ClockText } from './Clock';
+import { Engine } from './game';
+import { isSoundOn, setSoundOn } from './sound';
+import { resultReason } from './describe';
 import { colors } from './colors';
 
-export default function MatchView({ state, me, names, input, events, now, status, topRight, overPanel, busy }) {
+export default function MatchView({ state, me, names, input, events, clockOffset = 0, notice, busy, waitingText, onTitle, onResign, resultExtra }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { height } = useWindowDimensions();
   const opp = 1 - me;
   const mine = state.players[me];
   const { sel } = input;
 
-  // 上に出す一言
-  let line = status;
-  if (!line) {
-    if (state.over) line = state.winner === me ? 'あなたの勝ち！' : 'あなたの負け…';
-    else if (state.cur === me) line = state.phase === 'reap' ? '死神：破壊する駒を選んでください' : 'あなたの番';
-    else line = `${names[opp]}が考え中…`;
+  // 説明の文（Web 版と同じ考え方：操作の説明があればそれ、なければ今の状況）
+  let prompt = input.message;
+  let warn = false;
+  if (!prompt) {
+    if (state.over) prompt = '';
+    else if (busy) prompt = '送信中…';
+    else if (state.cur !== me) prompt = state.phase === 'reap' ? `${names[opp]}の死神が破壊する駒を選んでいます` : waitingText;
+    else if (state.phase === 'reap') { prompt = '死神：破壊する相手の駒を選んでください（ターン終了）'; warn = true; }
+    else if (Engine.inCheck(state, me)) { prompt = '王手されています！'; warn = true; }
+    else if (!Engine.hasLegalMove(state, me)) { prompt = '動かせる駒がありません。援軍を出すか、パスしてください'; warn = true; }
+    else if (state.ambush) prompt = '伏兵：次に援軍に出す駒は、陣以外の空きマスに出せます';
+    else if (state.moved) prompt = 'もう1回駒を動かしてください（進軍）';
+    else prompt = '援軍・指令のあと、駒を1つ動かすとターン終了です';
   }
+
+  // カードが今使えるか（使えないカードは暗く表示する）
+  const usable = card => {
+    if (!input.myTurn) return false;
+    const d = card.key && Engine.CARDS[card.key];
+    return d.kind === 'piece' ? Engine.canSummon(state, me, card.id) : Engine.canCmd(state, me, card.id);
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
-      {/* 相手の情報と、右上のボタン */}
-      <View style={styles.top}>
-        <View style={styles.topBar}>
-          <PlayerBar label={names[opp]} player={state.players[opp]} active={!state.over && state.cur === opp}
-            clock={now !== undefined && <ClockText state={state} p={opp} now={now} />} />
-        </View>
-        {topRight}
-      </View>
-
-      <Text style={[styles.status, state.over && styles.statusOver]}>{line}</Text>
-
-      <Log lines={events.log} />
+      <PlayerBar name={names[opp]} player={state.players[opp]} active={!state.over && state.cur === opp}
+        clock={<ClockText state={state} p={opp} offset={clockOffset} />} />
 
       <Board
         state={state}
@@ -59,41 +73,95 @@ export default function MatchView({ state, me, names, input, events, now, status
         gekika={mine.gekika}
       />
 
-      {/* 自分の情報と手札 */}
-      <PlayerBar label={`${names[me]}${names[me] === 'あなた' ? '' : '（あなた）'}`} player={mine} active={!state.over && state.cur === me}
-        clock={now !== undefined && <ClockText state={state} p={me} now={now} />} />
-      <Hand
-        cards={mine.hand}
-        mana={mine.mana}
-        selectedId={sel && sel.type === 'card' ? sel.cardId : null}
-        onCardPress={input.onCardPress}
+      <PlayerBar name={names[me] === 'あなた' ? 'あなた' : `${names[me]}（あなた）`} player={mine} active={!state.over && state.cur === me}
+        clock={<ClockText state={state} p={me} offset={clockOffset} />} />
+
+      {/* 説明（対象のない指令を選んだときは「使う」「やめる」も出す） */}
+      <View style={styles.prompt}>
+        {!!prompt && <Text style={[styles.promptText, warn && styles.warn]}>{prompt}</Text>}
+        {sel && sel.confirm && (
+          <View style={styles.row}>
+            <Button label="使う" small onPress={input.confirmCommand} />
+            <Button label="やめる" small sub onPress={input.clearSel} />
+          </View>
+        )}
+      </View>
+      {notice}
+
+      {state.over ? (
+        // 対局後：結果
+        <View style={styles.result}>
+          <Text style={styles.resultTitle}>{state.winner === me ? '勝利！' : '敗北…'}</Text>
+          <Text style={styles.resultReason}>{resultReason(state.reason, state.winner === me)}</Text>
+          {resultExtra}
+        </View>
+      ) : (
+        <>
+          <Hand
+            cards={mine.hand}
+            usable={usable}
+            selectedId={sel && sel.type === 'card' ? sel.cardId : null}
+            onCardPress={input.onCardPress}
+          />
+          {/* ボタン（メニューと、動かせる駒がないときだけパス） */}
+          <View style={styles.controls}>
+            <View style={styles.flex1}><Button label="メニュー" sub onPress={() => setMenuOpen(true)} /></View>
+            {input.canPass && <View style={styles.flex2}><Button label="パス" onPress={input.pass} /></View>}
+          </View>
+        </>
+      )}
+
+      <Log lines={events.log} max={height < 720 ? 2 : 4} />
+
+      <Menu
+        visible={menuOpen}
+        over={state.over}
+        onClose={() => setMenuOpen(false)}
+        onTitle={() => { setMenuOpen(false); onTitle(); }}
+        onResign={onResign && (() => { setMenuOpen(false); onResign(); })}
       />
-
-      <Text style={styles.message}>{busy ? '送信中…' : input.message}</Text>
-
-      {/* 条件 && 部品 … 条件が true のときだけ表示する */}
-      {sel && sel.confirm && <Button label="使う" onPress={input.confirmCommand} />}
-      {input.canPass && <Button label="パス（動かせる駒がない）" onPress={input.pass} />}
-      {state.over && overPanel}
     </SafeAreaView>
   );
 }
 
-// プレイヤー1人分の情報（マナ・手札・山札の枚数・持ち時間）
+// プレイヤー1人分の情報（名前・マナ・持ち時間・手札と山札の枚数）
 // オンラインでは相手の手札・山札の中身は届かず、枚数（handCount・deckCount）だけが届く
-function PlayerBar({ label, player, active, clock }) {
-  const mana = '◆'.repeat(player.mana) + '◇'.repeat(Math.max(0, player.maxMana - player.mana));
+function PlayerBar({ name, player, active, clock }) {
   const hand = player.handCount ?? player.hand.length;   // ?? … 左が null/undefined のときだけ右を使う
   const deck = player.deckCount ?? player.deck.length;
   return (
     <View style={[styles.bar, active && styles.barActive]}>
-      <Text style={styles.barName} numberOfLines={1}>{label}{player.gekika ? '（激化）' : ''}</Text>
-      <Text style={styles.barMana}>{mana}</Text>
+      <Text style={styles.barName} numberOfLines={1}>{name}{player.gekika ? '（激化）' : ''}</Text>
+      <Text style={styles.mana}>
+        {'◆'.repeat(player.mana)}
+        <Text style={styles.manaOff}>{'◇'.repeat(Math.max(0, player.maxMana - player.mana))}</Text>
+      </Text>
       <View style={styles.barRight}>
-        {clock || null}
-        <Text style={styles.barInfo}>手札 {hand}　山札 {deck}</Text>
+        {clock}
+        <Text style={styles.barInfo}>手札{hand}・山札{deck}</Text>
       </View>
     </View>
+  );
+}
+
+// メニュー（Web 版と同じ項目）
+// Modal … 今の画面の上に重ねて出す画面。transparent にすると、後ろの対局画面が透けて見える
+function Menu({ visible, over, onClose, onTitle, onResign }) {
+  const [soundOn, setOn] = useState(isSoundOn());
+  useEffect(() => { if (visible) setOn(isSoundOn()); }, [visible]);   // 開くたびに、今の設定を読み直す
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.menuBack}>
+        <View style={styles.menu}>
+          <Text style={styles.menuTitle}>メニュー</Text>
+          {!over && <Button label="対局に戻る" onPress={onClose} />}
+          <Button label="ルール" sub onPress={() => { onClose(); router.push('/rules'); }} />
+          <Button label={`BGM・効果音：${soundOn ? 'ON' : 'OFF'}`} sub onPress={() => { setSoundOn(!soundOn); setOn(!soundOn); }} />
+          {onResign && !over && <Button label="降参する" sub onPress={onResign} />}
+          <Button label="タイトルに戻る" sub onPress={onTitle} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -102,26 +170,8 @@ const styles = StyleSheet.create({
     flex: 1, // 画面いっぱいに広げる
     backgroundColor: colors.bg,
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-  },
-  top: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  topBar: {
-    flex: 1, // 右上のボタン以外の幅をすべて使う
-  },
-  status: {
-    color: colors.accent,
-    fontSize: 18,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  statusOver: {
-    fontSize: 24,
+    gap: 6,
+    paddingHorizontal: 8,
   },
   bar: {
     width: '100%',
@@ -129,23 +179,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between', // 左・真ん中・右に散らす
     backgroundColor: colors.panel,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: 'transparent',
   },
   barActive: {
     borderColor: colors.accent,   // 手番の人のバーを金色のふちで目立たせる
   },
-  barName: { color: colors.text, fontWeight: 'bold', flexShrink: 1 },
-  barMana: { color: colors.accent, fontSize: 16, letterSpacing: 2 },
+  barName: { color: colors.text, fontWeight: 'bold', fontSize: 13, flexShrink: 1 },
+  mana: { color: '#7fc8ff', fontSize: 15, letterSpacing: 1 },
+  manaOff: { color: '#4a5a66' },
   barRight: { alignItems: 'flex-end' },
-  barInfo: { color: colors.muted, fontSize: 12 },
-  message: {
-    color: colors.text,
-    fontSize: 14,
-    minHeight: 40,
-    textAlign: 'center',
+  barInfo: { color: colors.muted, fontSize: 11 },
+  prompt: {
+    width: '100%',
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
+  promptText: { color: colors.muted, fontSize: 13, textAlign: 'center' },
+  warn: { color: '#ff8a80', fontWeight: 'bold' },
+  row: { flexDirection: 'row', gap: 8 },
+  controls: { width: '100%', flexDirection: 'row', gap: 8 },
+  flex1: { flex: 1 },
+  flex2: { flex: 2 },
+  result: { width: '100%', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  resultTitle: { color: colors.accent, fontSize: 32, fontWeight: 'bold' },
+  resultReason: { color: colors.text, fontSize: 14 },
+  menuBack: {
+    flex: 1,
+    backgroundColor: 'rgba(10,6,4,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menu: { width: 260, gap: 10 },
+  menuTitle: { color: colors.text, fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 6 },
 });

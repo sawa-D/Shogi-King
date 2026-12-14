@@ -1,60 +1,87 @@
-// 手札を表示する部品
+// 手札を表示する部品（Web 版と同じ見た目。横にスクロールできる）
 // 受け取るもの（props）
 //   cards        … 手札（[{ id, key }, ...]）
-//   mana         … 今使えるマナ（足りないカードは暗くする）
+//   usable       … カードが今使えるかを調べる関数（使えないカードは暗くする）
 //   selectedId   … 選んでいるカードの id
 //   onCardPress  … カードがタップされたときに呼ぶ関数
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { CARDS } from './game';
 import { colors } from './colors';
 
-export default function Hand({ cards, mana, selectedId, onCardPress }) {
+export default function Hand({ cards, usable, selectedId, onCardPress }) {
+  // 画面の高さが小さい端末（iPhone SE など）では、カードを小さくして説明文を省く（Web 版と同じ）
+  const { height } = useWindowDimensions();
+  const small = height < 720;
+
+  if (!cards.length) return <Text style={styles.empty}>手札がありません</Text>;
+
   return (
-    <View style={styles.hand}>
+    // horizontal … 横にスクロールする ScrollView
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.hand}>
       {cards.map(card => {
         const d = CARDS[card.key];
+        // 激化に関係するカードは、マナの色を変える（赤＝自分が激化中だけ、緑＝相手が激化中だけ）
+        const costColor = d.requires === 'self' ? '#c8241b' : d.requires === 'opp' ? '#2e8b57' : '#2f7fc1';
+        const tag = (d.kind === 'piece' ? '駒' : '指令') + (d.requires === 'self' ? '・激化中' : d.requires === 'opp' ? '・相手激化中' : '');
         return (
           <Pressable
             key={card.id}  // 並びが変わっても React が同じカードだと分かるように、id を key にする
             onPress={() => onCardPress(card.id)}
             style={[
               styles.card,
-              d.kind === 'cmd' && styles.cmdCard,
-              d.cost > mana && styles.tooExpensive,
+              small && styles.cardSmall,
+              d.kind === 'cmd' ? styles.cmdCard : styles.pieceCard,
+              !usable(card) && styles.disabled,
               card.id === selectedId && styles.selected,
             ]}
           >
-            <Text style={styles.cost}>{d.cost}</Text>
+            <View style={[styles.cost, { backgroundColor: costColor }]}>
+              <Text style={styles.costText}>{d.cost}</Text>
+            </View>
+            <Text style={styles.kanji}>{d.short}</Text>
             <Text style={styles.name}>{d.name}</Text>
+            <Text style={styles.tag}>{tag}</Text>
+            {!small && <Text style={styles.desc} numberOfLines={3}>{d.desc}</Text>}
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    width: '100%',
+    flexGrow: 0,   // ScrollView は放っておくと縦に広がろうとするので、中身の高さだけにする
+  },
   hand: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',          // 入りきらなければ次の行へ
-    justifyContent: 'center',
-    gap: 5,
+    gap: 6,
+    paddingTop: 10,       // 選んだカードが少し上に持ち上がるぶんの余白
+    paddingBottom: 6,
+    paddingHorizontal: 2,
   },
   card: {
-    width: 54,
-    height: 72,
-    borderRadius: 6,
-    backgroundColor: '#5b3d22', // 駒カード：茶色
+    width: 86,
+    height: 118,
+    borderRadius: 9,
+    padding: 6,
+    gap: 3,
     borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
+    overflow: 'hidden',
+  },
+  cardSmall: {
+    width: 78,
+    height: 88,
+  },
+  pieceCard: {
+    backgroundColor: '#4a3220',   // 駒カード：茶色
+    borderColor: '#5a4030',
   },
   cmdCard: {
-    backgroundColor: '#2f3e5c', // 指令カード：紺色
+    backgroundColor: '#24344d',   // 指令カード：紺色
+    borderColor: '#3d5577',
   },
-  tooExpensive: {
+  disabled: {
     opacity: 0.45,
   },
   selected: {
@@ -63,14 +90,18 @@ const styles = StyleSheet.create({
   },
   cost: {
     position: 'absolute',
-    top: 3,
-    left: 5,
-    color: colors.accent,
-    fontWeight: 'bold',
+    top: -1,
+    right: -1,
+    width: 22,
+    height: 22,
+    borderBottomLeftRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  name: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
+  costText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
+  kanji: { color: colors.text, fontSize: 26, fontWeight: 'bold', lineHeight: 30, marginTop: 2 },
+  name: { color: colors.text, fontSize: 12, fontWeight: 'bold' },
+  tag: { color: colors.muted, fontSize: 9 },
+  desc: { color: '#d6c6b0', fontSize: 10, lineHeight: 13 },
+  empty: { color: colors.muted, fontSize: 12, paddingVertical: 20 },
 });
