@@ -1,13 +1,16 @@
 // エンジンが返す「出来事（events）」を、日本語の文章にする
 // Web 版の js/match.js の describe() とほぼ同じ。画面の部品ではないので、ふつうの関数として書く
+//   me    … 自分の席（0 か 1）
+//   names … 2人の名前（[0番の名前, 1番の名前]）。自分は「あなた」と表示する
 import { CARDS, CONFIG } from './game';
 
 const N = key => (CARDS[key] ? CARDS[key].name : key);   // カードの種類 → 名前
-const pname = p => (p === 0 ? 'あなた' : 'CPU');
 
-export function describe(ev) {
+export function describe(ev, me, names) {
+  const pname = p => (p === me ? 'あなた' : names[p] || '相手');
   const who = ev.p !== undefined ? pname(ev.p) : '';
   switch (ev.type) {
+    case 'start':     return '対局開始！';
     case 'turnStart': return `${who}のターン（マナ${ev.mana}）`;
     case 'deckEmpty': return `${who}の山札が切れているため引けません`;
     case 'pass':      return `${who}：動かせる駒がないためパス`;
@@ -37,12 +40,27 @@ export function describe(ev) {
         case 'geigeki':    return `${who}：【迎撃】${N(ev.piece)}を破壊した`;
       }
       return `${who}：【${N(ev.card)}】`;
-    case 'gameOver':
-      if (ev.reason === 'resign') return `${pname(1 - ev.winner)}が降参した`;
+    case 'gameOver': {
+      const loser = pname(1 - ev.winner);
+      if (ev.reason === 'resign') return `${loser}が降参した`;
+      if (ev.reason === 'timeout') return `${loser}の持ち時間が切れた`;
+      if (ev.reason === 'disconnect') return `${loser}の接続が切れたままだった`;
       return null;
+    }
   }
   return null;   // 文章にしない出来事
 }
 
 // 出来事の一覧 → 文章の一覧（文章にしないものは除く）
-export const describeAll = events => events.map(describe).filter(Boolean);
+export const describeAll = (events, me, names) => events.map(ev => describe(ev, me, names)).filter(Boolean);
+
+// 勝敗の理由（結果の表示に使う）
+export function resultReason(reason, youWin) {
+  const t = {
+    king:       youWin ? '相手の王を討ち取りました' : '王を取られました',
+    resign:     youWin ? '相手が降参しました' : '降参しました',
+    timeout:    youWin ? '相手の持ち時間が切れました' : '持ち時間が切れました',
+    disconnect: youWin ? '相手の接続が切れたままでした' : '接続が切れたままでした',
+  };
+  return t[reason] || '';
+}

@@ -8,6 +8,9 @@
 //   shake        … { key, strength }。key が変わったら盤面を揺らす
 //   banner, onBannerDone … 中央に出す文字と、消えたときに呼ぶ関数
 //   gekika       … true なら自分が激化中（盤面のふちを赤く光らせる）
+//   me           … 自分の席（0 か 1）。1 のときは盤面を180度ひっくり返して、自分の陣が下に来るようにする
+//
+// 位置の考え方：エンジンの (r, c) はいつも同じ。画面に描く位置だけを、me に合わせて変える
 //
 // 盤面は3枚の層を重ねて作る
 //   1. マスの層（色・「陣」の文字・タップを受け取る）
@@ -21,7 +24,11 @@ import FxLayer from './Fx';
 import Banner from './Banner';
 import { colors } from './colors';
 
-export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDone, shake, banner, onBannerDone, gekika }) {
+export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDone, shake, banner, onBannerDone, gekika, me = 0 }) {
+  // エンジンの (r, c) ⇔ 画面の (行, 列)。ひっくり返すときは、上下も左右も逆にする（同じ計算で行き来できる）
+  const flip = me === 1;
+  const toView = (r, c) => (flip ? { r: ROWS - 1 - r, c: COLS - 1 - c } : { r, c });
+
   // 画面の幅に合わせて、1マスの大きさを決める（最大 64）
   const { width } = useWindowDimensions();
   const size = Math.min(Math.floor((width - 32) / COLS), 64);
@@ -62,33 +69,36 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
     if (t.launch) return 'launch';
     const piece = state.board[r][c];
     if (!piece) return 'move';
-    return piece.owner === 0 ? 'pick' : 'capture';   // 自分の駒が対象（撤退・龍化）なら青
+    return piece.owner === me ? 'pick' : 'capture';   // 自分の駒が対象（撤退・龍化）なら青
   }
 
   // 直前に動いた駒の「移動元」と「移動先」（まだ誰も動いていないときは null）
   const last = state.last;
   const isLastCell = (r, c) => !!last && ((last.fr === r && last.fc === c) || (last.tr === r && last.tc === c));
 
-  // 盤面にある駒を、場所つきの一覧にする
+  // 盤面にある駒を、画面の場所つきの一覧にする
   const pieces = [];
-  state.board.forEach((row, r) => row.forEach((piece, c) => { if (piece) pieces.push({ piece, r, c }); }));
+  state.board.forEach((row, r) => row.forEach((piece, c) => { if (piece) pieces.push({ piece, ...toView(r, c) }); }));
 
   return (
     <Animated.View style={[styles.board, { width: boardW, height: boardH, transform: [{ translateX: shakeX }] }]}>
-      {/* 1. マスの層 */}
-      {state.board.map((row, r) => (
-        <View key={r} style={styles.row}>
-          {row.map((piece, c) => (
-            <Cell
-              key={c}
-              r={r}
-              empty={!piece}
-              size={size}
-              mark={markOf(r, c)}
-              isLast={isLastCell(r, c)}
-              onPress={() => onCellPress(r, c)}
-            />
-          ))}
+      {/* 1. マスの層（画面の上の行から順に並べる。それぞれのマスがエンジンのどのマスかは toView で求める） */}
+      {[...Array(ROWS)].map((_, vr) => (
+        <View key={vr} style={styles.row}>
+          {[...Array(COLS)].map((_, vc) => {
+            const { r, c } = toView(vr, vc);
+            return (
+              <Cell
+                key={vc}
+                row={vr}
+                empty={!state.board[r][c]}
+                size={size}
+                mark={markOf(r, c)}
+                isLast={isLastCell(r, c)}
+                onPress={() => onCellPress(r, c)}
+              />
+            );
+          })}
         </View>
       ))}
 
@@ -96,7 +106,7 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
       <View pointerEvents="none" style={styles.layer}>
         {pieces.map(({ piece, r, c }) => (
           // key を駒の id にする → 駒が動いても「同じ駒」として扱われ、前の場所から滑らせられる
-          <PlacedPiece key={piece.id} piece={piece} r={r} c={c} size={size} />
+          <PlacedPiece key={piece.id} piece={piece} r={r} c={c} size={size} enemy={piece.owner !== me} />
         ))}
       </View>
 
@@ -104,7 +114,7 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
       {gekika && <Animated.View pointerEvents="none" style={[styles.gekikaGlow, { opacity: glow }]} />}
 
       {/* 3. 演出の層・文字の層 */}
-      <FxLayer fx={fx} size={size} boardSize={boardW} onDone={onFxDone} />
+      <FxLayer fx={fx} size={size} boardSize={boardW} onDone={onFxDone} toView={toView} />
       {banner && (
         <View pointerEvents="none" style={styles.bannerWrap}>
           <Banner key={banner.id} banner={banner} onDone={() => onBannerDone(banner.id)} />
@@ -114,8 +124,8 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   );
 }
 
-// 駒1つ。場所 (r,c) が変わったら、前の場所から新しい場所へ滑らせる
-function PlacedPiece({ piece, r, c, size }) {
+// 駒1つ。画面の場所 (r,c) が変わったら、前の場所から新しい場所へ滑らせる
+function PlacedPiece({ piece, r, c, size, enemy }) {
   const x = GAP + c * (size + GAP);
   const y = GAP + r * (size + GAP);
   // ValueXY … x と y の2つを持つ Animated.Value
@@ -127,7 +137,7 @@ function PlacedPiece({ piece, r, c, size }) {
 
   return (
     <Animated.View style={[styles.placed, { width: size, height: size, transform: pos.getTranslateTransform() }]}>
-      <Piece type={piece.type} enemy={piece.owner === 1} size={size} />
+      <Piece type={piece.type} enemy={enemy} size={size} />
     </Animated.View>
   );
 }
@@ -143,10 +153,11 @@ const markColors = {
 };
 
 // 1マス分の部品（駒は描かない。駒は「駒の層」が描く）
-function Cell({ r, empty, size, mark, isLast, onPress }) {
-  // 一番下の行＝自分の陣、一番上の行＝相手の陣
-  const isMyJin = r === ROWS - 1;
-  const isEnemyJin = r === 0;
+// row … 画面の上から何行目か
+function Cell({ row, empty, size, mark, isLast, onPress }) {
+  // 画面の一番下の行＝自分の陣、一番上の行＝相手の陣
+  const isMyJin = row === ROWS - 1;
+  const isEnemyJin = row === 0;
   const bg = isMyJin ? colors.jinMine : isEnemyJin ? colors.jinEnemy : colors.board;
 
   return (

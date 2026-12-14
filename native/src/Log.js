@@ -3,10 +3,10 @@
 import { ScrollView, Text, StyleSheet } from 'react-native';
 import { colors } from './colors';
 
-export default function Log({ lines, first }) {
+export default function Log({ lines }) {
   return (
     <ScrollView style={styles.box} contentContainerStyle={styles.content}>
-      {lines.length === 0 && <Text style={[styles.line, styles.newest]}>対局開始！ {first === 0 ? 'あなたが先手です' : 'CPU が先手です'}</Text>}
+      {lines.length === 0 && <Text style={[styles.line, styles.newest]}>対局開始！</Text>}
       {lines.map((line, i) => (
         // 一番新しい行（先頭）だけ明るくする
         <Text key={logKey(lines, i)} style={[styles.line, i === 0 && styles.newest]}>

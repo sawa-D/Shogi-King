@@ -1,11 +1,12 @@
 // Myデッキ（デッキを組む画面）
 import { useState, useEffect } from 'react';
-import { View, Text, TextInput, ScrollView, Pressable, Alert, Platform, StyleSheet } from 'react-native';
+import { View, Text, TextInput, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Button from '../src/Button';
 import { Engine, CARDS, CONFIG } from '../src/game';
 import { loadMyDeck, saveMyDeck } from '../src/storage';
+import { confirmDialog } from '../src/confirm';
 import { colors } from '../src/colors';
 
 // デッキに入れられるカード（龍などの「トークン」は除く）
@@ -70,14 +71,7 @@ export default function Deck() {
   // 戻る：保存していない変更があれば確認する
   function back() {
     if (!dirty) { router.back(); return; }
-    if (Platform.OS === 'web') {
-      if (window.confirm('保存していない変更があります。破棄して戻りますか？')) router.back();
-      return;
-    }
-    Alert.alert('保存していない変更があります', '変更を破棄して戻りますか？', [
-      { text: 'キャンセル', style: 'cancel' },
-      { text: '破棄して戻る', style: 'destructive', onPress: () => router.back() },
-    ]);
+    confirmDialog('保存していない変更があります', '変更を破棄して戻りますか？', '破棄して戻る', () => router.back());
   }
 
   const message = note || (errors.length ? errors.join('\n') : 'このデッキで対戦できます');

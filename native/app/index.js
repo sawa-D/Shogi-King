@@ -35,6 +35,7 @@ export default function Title() {
           {/* router.push(行き先) で、新しい画面を上に重ねる。? の後ろは画面に渡す情報 */}
           <Button label="CPUと対戦（先攻）" onPress={() => router.push('/game?first=0')} />
           <Button label="CPUと対戦（後攻）" onPress={() => router.push('/game?first=1')} />
+          <Button label="オンライン対戦" onPress={() => router.push('/online')} />
           <Button label="Myデッキ" sub onPress={() => router.push('/deck')} />
         </View>
         <Text style={styles.note}>使用デッキ：{deckName}</Text>

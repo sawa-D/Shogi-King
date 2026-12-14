@@ -4,6 +4,7 @@
 //   app/game.js   → 対局画面
 //   app/rules.js  → ルール画面
 //   app/deck.js   → Myデッキ画面
+//   app/online.js → オンライン対戦の画面
 //   app/fx-test.js → 演出の確認画面（開発用）
 // Stack … 画面を「積み重ねる」切り替え方。新しい画面が上に重なり、戻ると下の画面が見える
 import { useState, useEffect } from 'react';
@@ -38,6 +39,8 @@ export default function Layout() {
         <Stack.Screen name="game" options={{ gestureEnabled: false }} />
         {/* Myデッキも、保存し忘れを防ぐため、スワイプでは戻れないようにする */}
         <Stack.Screen name="deck" options={{ gestureEnabled: false }} />
+        {/* オンライン対戦も、うっかり抜けて降参にならないよう、スワイプでは戻れないようにする */}
+        <Stack.Screen name="online" options={{ gestureEnabled: false }} />
         {/* ルール画面だけ、見出しバー（戻るボタン付き）を出す */}
         <Stack.Screen name="rules" options={{ headerShown: true, title: 'ルール', headerBackTitle: '戻る' }} />
       </Stack>

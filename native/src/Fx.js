@@ -262,6 +262,13 @@ const KINDS = {
   cannon: [Cannon, 1100],
 };
 
+// 演出の中のマスの位置（at, from, to）を、エンジンの位置から画面の位置に直す
+function toViewEffect(e, toView) {
+  const out = { ...e };
+  for (const k of ['at', 'from', 'to']) if (e[k]) out[k] = toView(e[k].r, e[k].c);
+  return out;
+}
+
 // 1つの演出。長さの分だけ待ったら、onDone で「終わった」と知らせる
 function Effect({ e, size, boardSize, onDone }) {
   const [Comp, duration] = KINDS[e.kind];
@@ -273,11 +280,12 @@ function Effect({ e, size, boardSize, onDone }) {
 }
 
 // 演出をすべて重ねる層（盤面と同じ大きさ。タップは下の盤面に通す）
-export default function FxLayer({ fx, size, boardSize, onDone }) {
+//   toView … エンジンの位置 → 画面の位置（盤面をひっくり返しているときのため）
+export default function FxLayer({ fx, size, boardSize, onDone, toView = (r, c) => ({ r, c }) }) {
   return (
     <View pointerEvents="none" style={[styles.full, { width: boardSize, height: boardSize }]}>
       {fx.map(e => (
-        <Effect key={e.id} e={e} size={size} boardSize={boardSize} onDone={() => onDone(e.id)} />
+        <Effect key={e.id} e={toViewEffect(e, toView)} size={size} boardSize={boardSize} onDone={() => onDone(e.id)} />
       ))}
     </View>
   );

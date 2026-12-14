@@ -195,6 +195,30 @@ Expo Go で開くと、**PC で動かしているテスト版**（`div` の内�
 - `eas build --platform ios` で Expo のクラウドでビルド（Mac は不要）→ TestFlight で確認 → 審査に出す
 - 注意：Web サイトをそのまま包んだだけのアプリは、審査ガイドライン4.2（最低限の機能）で断られることがある。オフラインでも遊べる・アプリならではの機能（振動など）を足すなどの対策を検討する
 
+## React Native 版（native フォルダ・rn ブランチ）
+学習を兼ねて、画面を React Native（Expo SDK 58）で作り直したもの。ルール（js/engine.js）・CPU（js/cpu.js）・音のファイル・対戦サーバーは Web 版と共通。
+Web 版とオンラインで対戦できる（同じサーバー・同じやりとり）。
+
+```
+cd native
+npm install
+npx expo start          # QR コードを Expo Go で読む
+```
+
+- 手元のサーバー（server フォルダで `npm run dev`）につなぐときは `EXPO_PUBLIC_SERVER=http://PCのIP:8787 npx expo start`
+- タイトルの「演出の確認（開発用）」は `npx expo start` のときだけ出る
+
+| 場所 | 中身 |
+|---|---|
+| native/app/ | 画面（index＝タイトル、game＝CPU戦、online＝オンライン対戦、deck＝Myデッキ、rules＝ルール、fx-test＝演出の確認） |
+| native/src/useGame.js | CPU 戦の進行 |
+| native/src/useOnline.js | オンライン対戦の進行（接続・再接続・再戦） |
+| native/src/useInput.js | タップ → 操作（CPU 戦・オンラインで共通） |
+| native/src/useEvents.js | 出来事 → 記録・音・振動・演出（共通） |
+| native/src/MatchView.js | 対局画面の中身（共通） |
+| native/src/Board.js・Piece.js・Fx.js・Banner.js | 盤面・駒・演出 |
+| native/src/sound.js・storage.js・online.js | 音と振動・データの保存・サーバーの設定 |
+
 ## データの保存について
 Myデッキはブラウザの localStorage に保存されます（端末・ブラウザごと）。
 オンライン対戦を作る段階で、`js/storage.js` の中身をDB（Firebase / Supabase など）に置き換える予定です。
