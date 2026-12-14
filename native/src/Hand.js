@@ -38,11 +38,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',          // 入りきらなければ次の行へ
     justifyContent: 'center',
-    gap: 6,
+    gap: 5,
   },
   card: {
-    width: 62,
-    height: 84,
+    width: 54,
+    height: 72,
     borderRadius: 6,
     backgroundColor: '#5b3d22', // 駒カード：茶色
     borderWidth: 2,
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: 'bold',
   },
 });

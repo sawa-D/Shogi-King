@@ -2,6 +2,7 @@
 // 「状態」と「タップされたときに何をするか」をここにまとめ、画面の部品は表示だけを担当する
 import { useState, useEffect } from 'react';
 import { Engine, Cpu, CARDS, newGame } from './game';
+import { describeAll } from './describe';
 
 export const ME = 0;   // 自分（下側）
 export const CPU = 1;  // CPU（上側）
@@ -11,14 +12,28 @@ export const CPU = 1;  // CPU（上側）
 // コピーを書き換えてから setState に渡す
 const clone = state => JSON.parse(JSON.stringify(state));
 const same = (a, b) => a.r === b.r && a.c === b.c;
+const LOG_MAX = 30;   // 記録しておく文章の数
 
 export function useGame() {
   const [state, setState] = useState(newGame);   // 対局の状態
   const [sel, setSel] = useState(null);           // 選んでいる駒やカード（と、行けるマス）
-  const [message, setMessage] = useState('');     // 画面下に出す説明
+  const [message, setMessage] = useState('');     // 今の操作の説明
+  const [log, setLog] = useState([]);             // 起きたことの記録（新しい順）
 
   const myTurn = !state.over && state.cur === ME;
   const reapTargets = myTurn ? Engine.reapTargets(state) : [];
+
+  // 記録に足す（新しいものを先頭に）
+  // setLog(old => ...) の形にすると、「その時点の最新の log」を受け取って新しい log を作れる
+  function addLog(events) {
+    const lines = describeAll(events).reverse();
+    if (lines.length) setLog(old => [...lines, ...old].slice(0, LOG_MAX));
+  }
+
+  function clearSel() {
+    setSel(null);
+    setMessage('');
+  }
 
   // 操作（データ）をエンジンに渡して反映する
   function dispatch(action) {
@@ -26,8 +41,8 @@ export function useGame() {
     const res = Engine.apply(next, { ...action, p: ME }, Date.now());
     if (!res.ok) { setMessage(res.error); return; }
     setState(next);
-    setSel(null);
-    setMessage('');
+    clearSel();
+    addLog(res.events);
   }
 
   // CPU の番になったら、少し待ってから1手ずつ指す
@@ -40,6 +55,7 @@ export function useGame() {
       const res = Engine.apply(next, action, Date.now());
       if (!res.ok) Engine.forfeit(next, CPU, 'resign');   // 念のため（ふつうは起きない）
       setState(next);   // state が変わる → この useEffect がもう一度動く → 次の1手
+      if (res.ok) addLog(res.events);
     }, 600);
     return () => clearTimeout(timer);   // 片付け：待っている間に対局が変わったら取り消す
   }, [state]);
@@ -54,18 +70,23 @@ export function useGame() {
       return;
     }
 
-    // 選んでいる駒やカードの「行き先」をタップした
+    // 選んでいる駒やカードの「行き先・対象」をタップした
     const t = sel && sel.targets.find(t => same(t, { r, c }));
     if (t) {
-      if (sel.type === 'card') dispatch({ type: 'summon', cardId: sel.cardId, r, c });
-      else dispatch({ type: t.launch ? 'launch' : 'move', from: { r: sel.r, c: sel.c }, to: { r, c } });
+      if (sel.type === 'piece') {
+        dispatch({ type: t.launch ? 'launch' : 'move', from: { r: sel.r, c: sel.c }, to: { r, c } });
+      } else if (sel.kind === 'piece') {
+        dispatch({ type: 'summon', cardId: sel.cardId, r, c });
+      } else {
+        pickTarget(r, c);
+      }
       return;
     }
 
     // それ以外：駒を選び直す
     const piece = state.board[r][c];
-    setSel(null);
-    if (!piece) { setMessage(''); return; }
+    clearSel();
+    if (!piece) return;
     const d = CARDS[piece.type];
     if (piece.owner !== ME) { setMessage(`相手の${d.name}（${d.desc}）`); return; }
 
@@ -76,21 +97,57 @@ export function useGame() {
     setMessage(targets.length ? `${d.name}（${d.desc}）` : `${d.name}：動ける場所がありません`);
   }
 
+  // 指令カードの対象を1つ選んだ（突風のように2つ選ぶものもある）
+  function pickTarget(r, c) {
+    const d = CARDS[sel.key];
+    const picks = [...sel.picks, { r, c }];
+    const nextTarget = d.targets[picks.length];
+    if (nextTarget) {
+      // まだ選ぶものがある → 次の対象の候補を出す
+      setSel({ ...sel, picks, targets: Engine.cmdTargets(state, ME, sel.key, picks) });
+      setMessage(`【${d.name}】${nextTarget.label}`);
+    } else {
+      dispatch({ type: 'command', cardId: sel.cardId, picks });
+    }
+  }
+
   // 手札のカードをタップしたとき
   function onCardPress(cardId) {
     if (!myTurn) return;
-    if (sel && sel.type === 'card' && sel.cardId === cardId) { setSel(null); setMessage(''); return; }  // もう一度押したら取り消し
-    setSel(null);
+    if (sel && sel.type === 'card' && sel.cardId === cardId) { clearSel(); return; }  // もう一度押したら取り消し
+    clearSel();
 
     const card = Engine.findCard(state, ME, cardId);
     const d = CARDS[card.key];
-    if (d.kind !== 'piece') { setMessage(`【${d.name}】指令カードは次のステップで使えるようにします`); return; }
+    const base = { type: 'card', cardId, key: card.key, kind: d.kind };
 
-    const block = Engine.summonBlock(state, ME, cardId);
+    // 駒カード：出すマスを選ぶ
+    if (d.kind === 'piece') {
+      const block = Engine.summonBlock(state, ME, cardId);
+      if (block) { setMessage(block); return; }
+      setSel({ ...base, targets: Engine.summonTargets(state, ME) });
+      setMessage(state.ambush
+        ? `${d.name}（${d.desc}）を伏兵として出すマスを選んでください（陣以外）`
+        : `${d.name}（${d.desc}）を出すマスを選んでください`);
+      return;
+    }
+
+    // 指令カード
+    const block = Engine.cmdBlock(state, ME, cardId);
     if (block) { setMessage(block); return; }
-    setSel({ type: 'card', cardId, targets: Engine.summonTargets(state, ME) });
-    setMessage(`${d.name}（${d.desc}）を出すマスを選んでください`);
+    if (d.targets) {
+      // 対象を選ぶ指令（落雷・撤退・突風など）
+      setSel({ ...base, picks: [], targets: Engine.cmdTargets(state, ME, card.key, []) });
+      setMessage(`【${d.name}】${d.desc}\n→ ${d.targets[0].label}`);
+    } else {
+      // 対象のない指令（補給・進軍など）：「使う」ボタンで確定する
+      setSel({ ...base, targets: [], confirm: true });
+      setMessage(`【${d.name}】${d.desc}`);
+    }
   }
+
+  // 「使う」ボタン
+  const confirmCommand = () => dispatch({ type: 'command', cardId: sel.cardId });
 
   // 動かせる駒がないときだけ使えるパス
   const canPass = myTurn && state.phase === 'main' && !Engine.hasLegalMove(state, ME);
@@ -98,9 +155,12 @@ export function useGame() {
 
   function restart() {
     setState(newGame());
-    setSel(null);
-    setMessage('');
+    clearSel();
+    setLog([]);
   }
 
-  return { state, sel, message, myTurn, reapTargets, canPass, onCellPress, onCardPress, pass, restart };
+  return {
+    state, sel, message, log, myTurn, reapTargets, canPass,
+    onCellPress, onCardPress, confirmCommand, pass, restart,
+  };
 }

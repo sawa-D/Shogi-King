@@ -18,10 +18,13 @@ export default function Board({ state, sel, reapTargets, onCellPress }) {
     if (reapTargets.some(t => t.r === r && t.c === c)) return 'reap';
     if (!sel) return null;
     if (sel.type === 'piece' && sel.r === r && sel.c === c) return 'selected';
+    if (sel.picks && sel.picks.some(t => t.r === r && t.c === c)) return 'selected';  // 突風で1つ目に選んだ駒
     const t = sel.targets.find(t => t.r === r && t.c === c);
     if (!t) return null;
     if (t.launch) return 'launch';
-    return state.board[r][c] ? 'capture' : 'move';
+    const piece = state.board[r][c];
+    if (!piece) return 'move';
+    return piece.owner === 0 ? 'pick' : 'capture';   // 自分の駒が対象（撤退・龍化）なら青
   }
 
   // 直前に動いた駒の「移動元」と「移動先」（まだ誰も動いていないときは null）
@@ -54,7 +57,8 @@ export default function Board({ state, sel, reapTargets, onCellPress }) {
 const markColors = {
   selected: 'rgba(233,185,73,0.85)',  // 選んでいる駒：金色
   move: 'rgba(90,200,120,0.55)',      // 行けるマス：緑
-  capture: 'rgba(217,83,79,0.75)',    // 相手の駒を取れる：赤
+  capture: 'rgba(217,83,79,0.75)',    // 相手の駒を取れる・対象にできる：赤
+  pick: 'rgba(80,150,230,0.75)',      // 自分の駒を対象にできる：青
   launch: 'rgba(240,150,50,0.8)',     // 砲兵の撃ち出し先：オレンジ
   reap: 'rgba(160,60,200,0.75)',      // 死神が破壊できる：紫
 };

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Board from './src/Board';
 import Hand from './src/Hand';
+import Log from './src/Log';
 import { useGame, ME, CPU } from './src/useGame';
 import { colors } from './src/colors';
 
@@ -31,6 +32,8 @@ export default function App() {
 
         <Text style={[styles.status, state.over && styles.statusOver]}>{status}</Text>
 
+        <Log lines={game.log} />
+
         <Board state={state} sel={sel} reapTargets={game.reapTargets} onCellPress={game.onCellPress} />
 
         {/* 自分の情報と手札 */}
@@ -45,6 +48,7 @@ export default function App() {
         <Text style={styles.message}>{message}</Text>
 
         {/* 条件 && 部品 … 条件が true のときだけ表示する */}
+        {sel && sel.confirm && <Button label="使う" onPress={game.confirmCommand} />}
         {game.canPass && <Button label="パス（動かせる駒がない）" onPress={game.pass} />}
         {state.over && <Button label="もう一度" onPress={game.restart} />}
       </SafeAreaView>
