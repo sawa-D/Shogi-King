@@ -233,12 +233,13 @@ npx wrangler deploy
 |---|---|
 | native/app/ | 画面（index＝タイトル、game＝CPU戦、random＝ランダムマッチ、online＝ルームコードで対戦、ranking＝ランキング、deck＝Myデッキ、rules＝ルール、news＝お知らせ、fx-test＝演出の確認） |
 | native/src/useGame.js | CPU 戦の進行 |
-| native/src/useOnline.js | オンライン対戦の進行（接続・再接続・再戦） |
+| native/src/useOnline.js | オンライン対戦の進行（接続・再接続・再戦・ランダムマッチ） |
+| native/src/OnlineMatch.js | オンライン対局の画面（ルーム対戦とランダムマッチで共通） |
 | native/src/useInput.js | タップ → 操作（CPU 戦・オンラインで共通） |
 | native/src/useEvents.js | 出来事 → 記録・音・振動・演出（共通） |
 | native/src/MatchView.js | 対局画面の中身（共通） |
 | native/src/Board.js・Piece.js・Fx.js・Banner.js | 盤面・駒・演出 |
-| native/src/sound.js・storage.js・online.js | 音と振動・データの保存・サーバーの設定 |
+| native/src/sound.js・storage.js・online.js・news.js・account.js | 音と振動・データの保存・サーバーの設定・お知らせ・アカウント |
 
 ## データの保存について
 Myデッキはブラウザの localStorage に保存されます（端末・ブラウザごと）。
