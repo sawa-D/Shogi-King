@@ -5,11 +5,23 @@
 //   app/rules.js  → ルール画面
 //   app/deck.js   → Myデッキ画面
 // Stack … 画面を「積み重ねる」切り替え方。新しい画面が上に重なり、戻ると下の画面が見える
+import { useState, useEffect } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../src/colors';
+import { initSound } from '../src/sound';
 
 export default function Layout() {
+  // アプリの起動時に1回だけ、音の準備をする（保存してある ON / OFF も読み込む）
+  // 準備が終わるまでは、背景色だけの画面を出しておく
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    initSound().finally(() => setReady(true));   // 失敗しても画面は出す
+  }, []);
+
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+
   return (
     <>
       <StatusBar style="light" />

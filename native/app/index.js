@@ -4,6 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { loadPlayDeck } from '../src/storage';
+import SoundButton from '../src/SoundButton';
 import Button from '../src/Button';
 import { colors } from '../src/colors';
 
@@ -22,6 +23,7 @@ export default function Title() {
     <SafeAreaView style={styles.screen}>
       {/* 右上の小さなボタン */}
       <View style={styles.corner}>
+        <SoundButton />
         <Button label="ルール" small onPress={() => router.push('/rules')} />
       </View>
 
@@ -47,7 +49,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   corner: {
-    alignItems: 'flex-end', // 右寄せ
+    flexDirection: 'row',
+    justifyContent: 'flex-end', // 右寄せ
+    gap: 8,
     paddingHorizontal: 12,
     paddingTop: 8,
   },

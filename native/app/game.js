@@ -10,6 +10,8 @@ import Log from '../src/Log';
 import Button from '../src/Button';
 import { useGame, ME, CPU } from '../src/useGame';
 import { loadPlayDeck } from '../src/storage';
+import SoundButton from '../src/SoundButton';
+import { playBgm, stopBgm } from '../src/sound';
 import { colors } from '../src/colors';
 
 export default function Game() {
@@ -31,6 +33,12 @@ export default function Game() {
 // フックは「毎回同じ順番で呼ぶ」決まりがあるので、読み込み中かどうかで分ける部分は、別の部品にしている
 function Match({ first, deck }) {
   const game = useGame(first, deck);
+
+  // 対局画面が出たら BGM を流し、画面を閉じたら止める
+  useEffect(() => {
+    playBgm('bgmGame');
+    return () => stopBgm();   // 片付け：この画面がなくなるときに呼ばれる
+  }, []);
   const { state, sel, message, myTurn } = game;
   const me = state.players[ME];
   const cpu = state.players[CPU];
@@ -59,6 +67,7 @@ function Match({ first, deck }) {
       {/* 相手（CPU）の情報と、メニューボタン */}
       <View style={styles.top}>
         <View style={styles.topBar}><PlayerBar label="CPU" player={cpu} /></View>
+        <SoundButton />
         <Button label="メニュー" small sub onPress={quit} />
       </View>
 

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Engine, Cpu, CARDS, newGame } from './game';
 import { describeAll } from './describe';
+import { playSe, playBgm, stopBgm, haptic } from './sound';
 
 export const ME = 0;   // 自分（下側）
 export const CPU = 1;  // CPU（上側）
@@ -30,6 +31,19 @@ export function useGame(first = 0, myDeck) {
     if (lines.length) setLog(old => [...lines, ...old].slice(0, LOG_MAX));
   }
 
+  // 出来事に合わせて、音と振動を出す（自分の操作でも CPU の操作でも）
+  function playEventSounds(events) {
+    for (const ev of events) {
+      if (ev.type === 'move' || ev.type === 'launch' || (ev.type === 'command' && ev.card === 'soukougeki')) playSe('move');
+      if ((ev.type === 'move' || ev.type === 'launch') && ev.captured) haptic.hit();
+      if (ev.type === 'gekika') { playSe('gekika'); playBgm('bgmGekika'); }
+      if (ev.type === 'gameOver') {
+        stopBgm();
+        if (ev.winner === ME) haptic.win(); else haptic.lose();
+      }
+    }
+  }
+
   function clearSel() {
     setSel(null);
     setMessage('');
@@ -43,6 +57,7 @@ export function useGame(first = 0, myDeck) {
     setState(next);
     clearSel();
     addLog(res.events);
+    playEventSounds(res.events);
   }
 
   // CPU の番になったら、少し待ってから1手ずつ指す
@@ -55,7 +70,7 @@ export function useGame(first = 0, myDeck) {
       const res = Engine.apply(next, action, Date.now());
       if (!res.ok) Engine.forfeit(next, CPU, 'resign');   // 念のため（ふつうは起きない）
       setState(next);   // state が変わる → この useEffect がもう一度動く → 次の1手
-      if (res.ok) addLog(res.events);
+      if (res.ok) { addLog(res.events); playEventSounds(res.events); }
     }, 600);
     return () => clearTimeout(timer);   // 片付け：待っている間に対局が変わったら取り消す
   }, [state]);
@@ -94,6 +109,7 @@ export function useGame(first = 0, myDeck) {
     if (block) { setMessage(block); return; }
     const targets = [...Engine.movesFor(state.board, r, c), ...Engine.launchesFor(state.board, r, c)];
     setSel({ type: 'piece', r, c, targets });
+    haptic.tap();
     setMessage(targets.length ? `${d.name}（${d.desc}）` : `${d.name}：動ける場所がありません`);
   }
 
@@ -126,6 +142,7 @@ export function useGame(first = 0, myDeck) {
       const block = Engine.summonBlock(state, ME, cardId);
       if (block) { setMessage(block); return; }
       setSel({ ...base, targets: Engine.summonTargets(state, ME) });
+      haptic.tap();
       setMessage(state.ambush
         ? `${d.name}（${d.desc}）を伏兵として出すマスを選んでください（陣以外）`
         : `${d.name}（${d.desc}）を出すマスを選んでください`);
@@ -138,10 +155,12 @@ export function useGame(first = 0, myDeck) {
     if (d.targets) {
       // 対象を選ぶ指令（落雷・撤退・突風など）
       setSel({ ...base, picks: [], targets: Engine.cmdTargets(state, ME, card.key, []) });
+      haptic.tap();
       setMessage(`【${d.name}】${d.desc}\n→ ${d.targets[0].label}`);
     } else {
       // 対象のない指令（補給・進軍など）：「使う」ボタンで確定する
       setSel({ ...base, targets: [], confirm: true });
+      haptic.tap();
       setMessage(`【${d.name}】${d.desc}`);
     }
   }
@@ -157,6 +176,7 @@ export function useGame(first = 0, myDeck) {
     setState(newGame(first, myDeck));
     clearSel();
     setLog([]);
+    playBgm('bgmGame');   // 激化の曲になっていても、ふつうの曲に戻す
   }
 
   return {
