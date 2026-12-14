@@ -61,18 +61,27 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
     return () => loop.stop();
   }, [gekika]);
 
-  // マス (r,c) をどう目立たせるか
-  function markOf(r, c) {
-    if (reapTargets.some(t => t.r === r && t.c === c)) return 'reap';
-    if (!sel) return null;
-    if (sel.type === 'piece' && sel.r === r && sel.c === c) return 'selected';
-    if (sel.picks && sel.picks.some(t => t.r === r && t.c === c)) return 'selected';  // 突風で1つ目に選んだ駒
-    const t = sel.targets.find(t => t.r === r && t.c === c);
-    if (!t) return null;
-    if (t.launch) return 'launch';
+  // マス (r,c) の目印（Web 版と同じ見た目）
+  //   dot     … 真ん中の点（行けるマス：緑、砲兵の撃ち出し先：オレンジ）
+  //   ring    … マスのふちの枠（取れる駒：赤、選んだ駒：白、直前に動いたマス：黄 など）
+  //   guarded … 防人に守られている駒（青い点線の枠）
+  const reaper = state.phase === 'reap' ? Engine.currentReaper(state) : null;   // 破壊する駒を選んでいる死神
+  const targets = reapTargets.length ? reapTargets : sel ? sel.targets : [];
+  const same = (p, r, c) => p && p.r === r && p.c === c;
+
+  function marksOf(r, c) {
     const piece = state.board[r][c];
-    if (!piece) return 'move';
-    return piece.owner === me ? 'pick' : 'capture';   // 自分の駒が対象（撤退・龍化）なら青
+    const m = { dot: null, ring: null, ringWidth: 3, guarded: !!piece && Engine.guarded(state.board, r, c) };
+    const ring = (color, width = 3) => { m.ring = color; m.ringWidth = width; };
+    // 弱いものから順に決めて、強いもので上書きする（Web 版の css と同じ優先順位）
+    if (isLastCell(r, c)) ring(MARK.last);
+    if ((sel && sel.type === 'piece' && same(sel, r, c)) || (sel && sel.picks && sel.picks.some(p => same(p, r, c))) || same(reaper, r, c)) ring(MARK.selected);
+    const t = targets.find(t => same(t, r, c));
+    if (t && t.launch) { ring(MARK.launch, 4); if (!piece) m.dot = MARK.launch; }
+    else if (t && piece) ring(MARK.capture, 4);
+    else if (t) m.dot = MARK.move;
+    if (sel && sel.type === 'piece' && sel.targets.some(t => t.launch && t.fr === r && t.fc === c)) ring(MARK.launchSrc);   // 撃ち出す歩兵
+    return m;
   }
 
   // 直前に動いた駒の「移動元」と「移動先」（まだ誰も動いていないときは null）
@@ -101,8 +110,7 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
           row={v.r}
           empty={!state.board[r][c]}
           size={size}
-          mark={markOf(r, c)}
-          isLast={isLastCell(r, c)}
+          marks={marksOf(r, c)}
           onPress={() => onCellPress(r, c)}
         />
       ))}
@@ -153,30 +161,35 @@ function PlacedPiece({ piece, pos, size, enemy, locked }) {
   );
 }
 
-// 目立たせ方ごとの色
-const markColors = {
-  selected: 'rgba(233,185,73,0.85)',  // 選んでいる駒：金色
-  move: 'rgba(90,200,120,0.55)',      // 行けるマス：緑
-  capture: 'rgba(217,83,79,0.75)',    // 相手の駒を取れる・対象にできる：赤
-  pick: 'rgba(80,150,230,0.75)',      // 自分の駒を対象にできる：青
-  launch: 'rgba(240,150,50,0.8)',     // 砲兵の撃ち出し先：オレンジ
-  reap: 'rgba(160,60,200,0.75)',      // 死神が破壊できる：紫
+// 目印の色（Web 版の css と同じ）
+const MARK = {
+  move: 'rgba(60,200,120,0.85)',     // 行けるマス・出せるマス：緑の点
+  capture: 'rgba(230,70,60,0.9)',    // 取れる駒・指令の対象：赤い枠
+  launch: 'rgba(255,140,30,0.95)',   // 砲兵の撃ち出し先：オレンジ
+  launchSrc: 'rgba(255,140,30,0.55)',// 撃ち出す歩兵：薄いオレンジの枠
+  selected: '#ffffff',               // 選んだ駒：白い枠
+  last: 'rgba(255,235,120,0.55)',    // 直前に動いたマス：黄色い枠
+  guard: 'rgba(90,170,255,0.85)',    // 防人に守られている駒：青い点線
 };
 
 // 1マス分の部品（駒は描かない。駒は「駒の層」が描く）
-//   pos … 盤面の中での位置 { x, y }   row … 画面の上から何行目か
-function Cell({ pos, row, empty, size, mark, isLast, onPress }) {
+//   pos … 盤面の中での位置 { x, y }   row … 画面の上から何行目か   marks … 目印（marksOf）
+function Cell({ pos, row, empty, size, marks, onPress }) {
   // 画面の一番下の行＝自分の陣、一番上の行＝相手の陣
   const isMyJin = row === ROWS - 1;
   const isEnemyJin = row === 0;
   const bg = isMyJin ? colors.jinMine : isEnemyJin ? colors.jinEnemy : colors.board;
+  const dot = size * 0.3;
 
   return (
     <Pressable onPress={onPress} style={[styles.cell, { left: pos.x, top: pos.y, width: size, height: size, backgroundColor: bg }]}>
-      {/* 目立たせる色を、マスの上に重ねる */}
-      {mark && <View style={[styles.overlay, { backgroundColor: markColors[mark] }]} />}
-      {isLast && !mark && <View style={styles.lastMark} />}
       {empty && (isMyJin || isEnemyJin) && <Text style={[styles.jinText, { fontSize: size * 0.38 }]}>陣</Text>}
+      {/* マスのふちの枠（駒は別の層で上に描かれるので、枠は駒のまわりに見える） */}
+      {marks.ring && <View style={[styles.fill, { borderWidth: marks.ringWidth, borderColor: marks.ring }]} />}
+      {/* 真ん中の点 */}
+      {marks.dot && <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: marks.dot }} />}
+      {/* 防人に守られている駒の、青い点線の枠 */}
+      {marks.guarded && <View style={styles.guard} />}
     </Pressable>
   );
 }
@@ -191,13 +204,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',     // 横方向の中央
     justifyContent: 'center', // 縦方向の中央
   },
-  overlay: {
+  fill: {
     ...StyleSheet.absoluteFillObject, // マス全体に重ねる
   },
-  lastMark: {
-    ...StyleSheet.absoluteFillObject,
-    borderWidth: 3,
-    borderColor: 'rgba(255,235,120,0.55)',
+  guard: {
+    position: 'absolute',
+    left: 3, top: 3, right: 3, bottom: 3,
+    borderWidth: 2,
+    borderStyle: 'dashed',   // 点線
+    borderColor: MARK.guard,
+    borderRadius: 6,
   },
   jinText: {
     color: 'rgba(255,255,255,0.13)',

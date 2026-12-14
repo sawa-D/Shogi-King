@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Board from '../src/Board';
 import Button from '../src/Button';
-import { newGame } from '../src/game';
+import { newGame, Engine } from '../src/game';
 import { colors } from '../src/colors';
 
 // 見本用の盤面：いくつか駒を置いておく
@@ -21,6 +21,7 @@ function sampleState() {
   put(3, 1, 0, 'hi');
   put(3, 3, 0, 'houhei');
   put(2, 3, 0, 'fu');
+  put(4, 1, 0, 'sakimori');   // 防人：まわりの味方に青い点線が付く
   return s;
 }
 
@@ -44,6 +45,14 @@ export default function FxTest() {
   const [shake, setShake] = useState(null);
   const [banner, setBanner] = useState(null);
   const [gekika, setGekika] = useState(false);
+  const [sel, setSel] = useState(null);   // 目印の見本（駒を選んだときの表示）
+
+  // 砲兵を選んだときの目印（行けるマス・撃ち出し先）を出したり消したりする
+  function toggleSel() {
+    if (sel) { setSel(null); return; }
+    const targets = [...Engine.movesFor(state.board, 3, 3), ...Engine.launchesFor(state.board, 3, 3)];
+    setSel({ type: 'piece', r: 3, c: 3, targets });
+  }
 
   function play([, e, strength]) {
     setFx(old => [...old, { ...e, id: nextId++ }]);
@@ -68,7 +77,7 @@ export default function FxTest() {
       </View>
       <Board
         state={state}
-        sel={null}
+        sel={sel}
         reapTargets={[]}
         onCellPress={() => {}}
         fx={fx}
@@ -84,7 +93,8 @@ export default function FxTest() {
         <Button label="YOUR TURN" small onPress={() => setBanner({ id: nextId++, text: 'YOUR TURN', kind: 'turn' })} />
         <Button label="激化！" small onPress={() => { setBanner({ id: nextId++, text: '激化！', kind: 'gekika' }); setGekika(true); }} />
         <Button label="激化の光 ON/OFF" small sub onPress={() => setGekika(g => !g)} />
-        <Button label="駒を戻す" small sub onPress={() => setState(sampleState())} />
+        <Button label="駒を選んだときの目印" small sub onPress={toggleSel} />
+        <Button label="駒を戻す" small sub onPress={() => { setSel(null); setState(sampleState()); }} />
       </ScrollView>
     </SafeAreaView>
   );
