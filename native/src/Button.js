@@ -5,10 +5,11 @@
 //   small   … true なら小さいボタン（右上の「ルール」など）
 //   sub     … true なら目立たない色のボタン
 //   disabled … true なら押せない（薄く表示する）
+//   style   … 大きさなどを足したいとき（例：{ height: 64 }）
 import { Pressable, Text, StyleSheet } from 'react-native';
 import { colors } from './colors';
 
-export default function Button({ label, onPress, small, sub, disabled }) {
+export default function Button({ label, onPress, small, sub, disabled, style }) {
   return (
     <Pressable
       onPress={onPress}
@@ -20,6 +21,7 @@ export default function Button({ label, onPress, small, sub, disabled }) {
         sub && styles.sub,
         pressed && styles.pressed,
         disabled && styles.disabled,
+        style,
       ]}
     >
       <Text style={[styles.text, small && styles.smallText, sub && styles.subText]}>{label}</Text>
@@ -30,6 +32,7 @@ export default function Button({ label, onPress, small, sub, disabled }) {
 const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.accent,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 8,

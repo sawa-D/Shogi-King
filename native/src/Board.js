@@ -21,7 +21,7 @@
 //   2. 駒の層（駒が動くとき、ほかのマスに隠れずに滑っていけるように、マスとは別にする）
 //   3. 演出の層・文字の層
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Animated, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, View, Text, Pressable, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { ROWS, COLS, Engine } from './game';
 import Piece, { GAP } from './Piece';
 import FxLayer, { cellXY } from './Fx';
@@ -33,9 +33,12 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   const flip = me === 1;
   const toView = (r, c) => (flip ? { r: ROWS - 1 - r, c: COLS - 1 - c } : { r, c });
 
-  // 画面の大きさに合わせて、1マスの大きさを決める（幅の92%と高さの53%に収まるように。最大 68）
+  // 画面の大きさに合わせて、1マスの大きさを決める
+  //   幅：画面の幅から左右の余白（8px ずつ）を引いた分いっぱいまで（Web の広い画面では 520px まで）
+  //   高さ：maxHeight（盤面に使ってよい高さ）があれば、それに収める
   const { width, height } = useWindowDimensions();
-  let size = Math.floor(Math.min((width * 0.92 - (COLS + 1) * GAP) / COLS, (height * 0.53) / ROWS, 68));
+  const usableW = Math.min(width, Platform.OS === 'web' ? 520 : width) - 16;
+  let size = Math.floor(Math.min((usableW - (COLS + 1) * GAP) / COLS, (height * 0.6) / ROWS));
   if (maxHeight) size = Math.max(30, Math.min(size, Math.floor((maxHeight - (ROWS + 1) * GAP) / ROWS)));   // 残りの高さに収める（最小 30）
   const boardW = COLS * size + (COLS + 1) * GAP;
   const boardH = ROWS * size + (ROWS + 1) * GAP;

@@ -39,7 +39,8 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
   // 盤面以外の部品の高さを固定しておくと、ログや説明文が増えても、手札やメニューの位置が動かない
   const insets = useSafeAreaInsets();
   const [areaH, setAreaH] = useState(0);   // この画面の実際の高さ（onLayout で測る）
-  const OTHERS = 2 * BAR_H + promptH + handHeight(small) + CONTROLS_H + logLines * 16 + 8 * gapY;
+  const bottomH = Math.max(logLines * 16, 40);   // いちばん下の段（メニュー＋ログ）の高さ
+  const OTHERS = 2 * BAR_H + promptH + handHeight(small) + bottomH + 6 * gapY;
   const boardMax = areaH ? areaH - insets.top - insets.bottom - OTHERS : undefined;
   const opp = 1 - me;
   const mine = state.players[me];
@@ -58,6 +59,19 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
     else if (state.ambush) prompt = '伏兵：次に援軍に出す駒は、陣以外の空きマスに出せます';
     else if (state.moved) prompt = 'もう1回駒を動かしてください（進軍）';
     else prompt = '援軍・指令のあと、駒を1つ動かすとターン終了です';
+  }
+
+  // 説明の欄に出すボタン（指令の「使う」「やめる」、動かせる駒がないときの「パス」）
+  let actions = null;
+  if (!state.over && sel && sel.confirm) {
+    actions = (
+      <View style={styles.row}>
+        <Button label="やめる" small sub style={styles.actionButton} onPress={input.clearSel} />
+        <Button label="使う" small style={styles.actionButton} onPress={input.confirmCommand} />
+      </View>
+    );
+  } else if (!state.over && input.canPass) {
+    actions = <View style={styles.row}><Button label="パス" small style={styles.actionButton} onPress={input.pass} /></View>;
   }
 
   // カードが今使えるか（使えないカードは暗く表示する）
@@ -91,10 +105,12 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
       <PlayerBar name={names[me] === 'あなた' ? 'あなた' : `${names[me]}（あなた）`} rating={ratings && ratings[me]} player={mine} active={!state.over && state.cur === me}
         clock={<ClockText state={state} p={me} offset={clockOffset} />} />
 
-      {/* 説明（高さは固定。長い文は3行までで切る）。通信の様子（notice）もここに出す */}
+      {/* 説明（高さは固定）。通信の様子（notice）や、「パス」「使う」「やめる」のボタンもここに出す */}
       <View style={[styles.prompt, { height: promptH }]}>
         {notice}
-        {!!prompt && <Text style={[styles.promptText, warn && styles.warn]} numberOfLines={(tiny ? 2 : 3) - (notice ? 1 : 0)}>{prompt}</Text>}
+        {!!prompt && !(actions && tiny) && <Text style={[styles.promptText, warn && styles.warn]}
+          numberOfLines={actions ? 1 : (tiny ? 2 : 3) - (notice ? 1 : 0)}>{prompt}</Text>}
+        {actions}
       </View>
 
       {state.over ? (
@@ -112,22 +128,14 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
             selectedId={sel && sel.type === 'card' ? sel.cardId : null}
             onCardPress={input.onCardPress}
           />
-          {/* ボタン（メニューはいつも左。右に、動かせる駒がないときの「パス」や、指令の「使う」「やめる」を出す） */}
-          <View style={styles.controls}>
-            <View style={styles.flex1}><Button label="メニュー" sub onPress={() => setMenuOpen(true)} /></View>
-            {sel && sel.confirm ? (
-              <>
-                <View style={styles.flex1}><Button label="やめる" sub onPress={input.clearSel} /></View>
-                <View style={styles.flex1}><Button label="使う" onPress={input.confirmCommand} /></View>
-              </>
-            ) : input.canPass ? (
-              <View style={styles.flex2}><Button label="パス" onPress={input.pass} /></View>
-            ) : null}
-          </View>
         </>
       )}
 
-      <Log lines={events.log} max={logLines} />
+      {/* いちばん下の段：左にメニュー、右に起きたことの記録 */}
+      <View style={[styles.bottom, { height: bottomH }]}>
+        <Button label="メニュー" small sub style={styles.menuButton} onPress={() => setMenuOpen(true)} />
+        <View style={styles.flex1}><Log lines={events.log} max={logLines} /></View>
+      </View>
       {/* 盤面以外の部品の高さはすべて固定なので、ログや説明文が増えても、手札・メニューの位置は変わらない。
           余った高さは、いちばん下のこのすきまになる */}
       <View style={styles.spacer} />
@@ -190,7 +198,6 @@ function Menu({ visible, over, onClose, onTitle, onResign }) {
 // 盤面以外の部品の高さ（固定）
 const BAR_H = 50;        // プレイヤーのバー
 const PROMPT_H = 56;     // 説明の欄（3行ぶん）
-const CONTROLS_H = 46;   // メニューなどのボタンの列
 const GAP_Y = 6;         // 部品と部品のすきま
 
 const styles = StyleSheet.create({
@@ -236,7 +243,9 @@ const styles = StyleSheet.create({
   warn: { color: '#ff8a80', fontWeight: 'bold' },
   row: { flexDirection: 'row', gap: 8 },
   spacer: { flex: 1, minHeight: 0 },
-  controls: { width: '100%', height: CONTROLS_H, flexDirection: 'row', gap: 8 },
+  bottom: { width: '100%', flexDirection: 'row', gap: 8 },
+  menuButton: { width: 84, paddingHorizontal: 4 },
+  actionButton: { minWidth: 96 },
   flex1: { flex: 1 },
   flex2: { flex: 2 },
   result: { width: '100%', alignItems: 'center', gap: 8, paddingVertical: 8 },
