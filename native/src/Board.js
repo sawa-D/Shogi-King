@@ -9,6 +9,7 @@
 //   banner, onBannerDone … 中央に出す文字と、消えたときに呼ぶ関数
 //   gekika       … true なら自分が激化中（盤面のふちを赤く光らせる）
 //   me           … 自分の席（0 か 1）。1 のときは盤面を180度ひっくり返して、自分の陣が下に来るようにする
+//   maxHeight    … 盤面に使ってよい高さ（なければ画面の大きさから決める）
 //
 // 位置の考え方：
 //   - エンジンの (r, c) はいつも同じ。画面に描く位置だけを、me に合わせて変える（toView）
@@ -27,14 +28,15 @@ import FxLayer, { cellXY } from './Fx';
 import Banner from './Banner';
 import { colors } from './colors';
 
-export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDone, shake, banner, onBannerDone, gekika, me = 0 }) {
+export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDone, shake, banner, onBannerDone, gekika, me = 0, maxHeight }) {
   // エンジンの (r, c) ⇔ 画面の (行, 列)。ひっくり返すときは、上下も左右も逆にする（同じ計算で行き来できる）
   const flip = me === 1;
   const toView = (r, c) => (flip ? { r: ROWS - 1 - r, c: COLS - 1 - c } : { r, c });
 
-  // 画面の大きさに合わせて、1マスの大きさを決める（幅の92%と高さの53%に収まるように。最大 60）
+  // 画面の大きさに合わせて、1マスの大きさを決める（幅の92%と高さの53%に収まるように。最大 68）
   const { width, height } = useWindowDimensions();
-  const size = Math.floor(Math.min((width * 0.92 - (COLS + 1) * GAP) / COLS, (height * 0.53) / ROWS, 60));
+  let size = Math.floor(Math.min((width * 0.92 - (COLS + 1) * GAP) / COLS, (height * 0.53) / ROWS, 68));
+  if (maxHeight) size = Math.max(30, Math.min(size, Math.floor((maxHeight - (ROWS + 1) * GAP) / ROWS)));   // 残りの高さに収める（最小 30）
   const boardW = COLS * size + (COLS + 1) * GAP;
   const boardH = ROWS * size + (ROWS + 1) * GAP;
 

@@ -14,7 +14,7 @@
 //   resultExtra      … 対局後に出すもの（「もう一度」ボタンなど）
 import { useState, useEffect } from 'react';
 import { View, Text, Modal, StyleSheet, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Board from './Board';
 import Hand from './Hand';
@@ -29,6 +29,18 @@ import { colors } from './colors';
 export default function MatchView({ state, me, names, ratings, input, events, clockOffset = 0, notice, busy, waitingText, onTitle, onResign, resultExtra }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { height } = useWindowDimensions();
+  const small = height < 720;   // 画面の高さが小さい端末（iPhone SE など）
+  const tiny = height < 600;    // とても小さい（iPhone SE を Safari で開いたときなど）：ログ1行・説明2行・すきま狭め
+  const logLines = tiny ? 1 : small ? 2 : 4;
+  const promptH = tiny ? 40 : PROMPT_H;
+  const gapY = tiny ? 3 : GAP_Y;
+
+  // 盤面に使える高さ：画面の高さから、盤面以外の部品（高さは固定）のぶんを引いた残り
+  // 盤面以外の部品の高さを固定しておくと、ログや説明文が増えても、手札やメニューの位置が動かない
+  const insets = useSafeAreaInsets();
+  const [areaH, setAreaH] = useState(0);   // この画面の実際の高さ（onLayout で測る）
+  const OTHERS = 2 * BAR_H + promptH + (small ? 104 : 136) + CONTROLS_H + logLines * 16 + 8 * gapY;
+  const boardMax = areaH ? areaH - insets.top - insets.bottom - OTHERS : undefined;
   const opp = 1 - me;
   const mine = state.players[me];
   const { sel } = input;
@@ -56,7 +68,8 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    // onLayout … 画面に置かれたときに、実際の大きさを教えてもらう
+    <SafeAreaView style={[styles.screen, { gap: gapY }]} onLayout={e => setAreaH(e.nativeEvent.layout.height)}>
       <PlayerBar name={names[opp]} rating={ratings && ratings[opp]} player={state.players[opp]} active={!state.over && state.cur === opp}
         clock={<ClockText state={state} p={opp} offset={clockOffset} />} />
 
@@ -72,22 +85,17 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
         banner={events.banner}
         onBannerDone={events.clearBanner}
         gekika={mine.gekika}
+        maxHeight={boardMax}
       />
 
       <PlayerBar name={names[me] === 'あなた' ? 'あなた' : `${names[me]}（あなた）`} rating={ratings && ratings[me]} player={mine} active={!state.over && state.cur === me}
         clock={<ClockText state={state} p={me} offset={clockOffset} />} />
 
-      {/* 説明（対象のない指令を選んだときは「使う」「やめる」も出す） */}
-      <View style={styles.prompt}>
-        {!!prompt && <Text style={[styles.promptText, warn && styles.warn]}>{prompt}</Text>}
-        {sel && sel.confirm && (
-          <View style={styles.row}>
-            <Button label="使う" small onPress={input.confirmCommand} />
-            <Button label="やめる" small sub onPress={input.clearSel} />
-          </View>
-        )}
+      {/* 説明（高さは固定。長い文は3行までで切る）。通信の様子（notice）もここに出す */}
+      <View style={[styles.prompt, { height: promptH }]}>
+        {notice}
+        {!!prompt && <Text style={[styles.promptText, warn && styles.warn]} numberOfLines={(tiny ? 2 : 3) - (notice ? 1 : 0)}>{prompt}</Text>}
       </View>
-      {notice}
 
       {state.over ? (
         // 対局後：結果
@@ -104,15 +112,25 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
             selectedId={sel && sel.type === 'card' ? sel.cardId : null}
             onCardPress={input.onCardPress}
           />
-          {/* ボタン（メニューと、動かせる駒がないときだけパス） */}
+          {/* ボタン（メニューはいつも左。右に、動かせる駒がないときの「パス」や、指令の「使う」「やめる」を出す） */}
           <View style={styles.controls}>
             <View style={styles.flex1}><Button label="メニュー" sub onPress={() => setMenuOpen(true)} /></View>
-            {input.canPass && <View style={styles.flex2}><Button label="パス" onPress={input.pass} /></View>}
+            {sel && sel.confirm ? (
+              <>
+                <View style={styles.flex1}><Button label="やめる" sub onPress={input.clearSel} /></View>
+                <View style={styles.flex1}><Button label="使う" onPress={input.confirmCommand} /></View>
+              </>
+            ) : input.canPass ? (
+              <View style={styles.flex2}><Button label="パス" onPress={input.pass} /></View>
+            ) : null}
           </View>
         </>
       )}
 
-      <Log lines={events.log} max={height < 720 ? 2 : 4} />
+      <Log lines={events.log} max={logLines} />
+      {/* 盤面以外の部品の高さはすべて固定なので、ログや説明文が増えても、手札・メニューの位置は変わらない。
+          余った高さは、いちばん下のこのすきまになる */}
+      <View style={styles.spacer} />
 
       <Menu
         visible={menuOpen}
@@ -169,16 +187,23 @@ function Menu({ visible, over, onClose, onTitle, onResign }) {
   );
 }
 
+// 盤面以外の部品の高さ（固定）
+const BAR_H = 50;        // プレイヤーのバー
+const PROMPT_H = 56;     // 説明の欄（3行ぶん）
+const CONTROLS_H = 46;   // メニューなどのボタンの列
+const GAP_Y = 6;         // 部品と部品のすきま
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1, // 画面いっぱいに広げる
     backgroundColor: colors.bg,
     alignItems: 'center',
-    gap: 6,
+    gap: GAP_Y,
     paddingHorizontal: 8,
   },
   bar: {
     width: '100%',
+    height: BAR_H,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between', // 左・真ん中・右に散らす
@@ -201,7 +226,8 @@ const styles = StyleSheet.create({
   barInfo: { color: colors.muted, fontSize: 11 },
   prompt: {
     width: '100%',
-    minHeight: 36,
+    height: PROMPT_H,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
@@ -209,7 +235,8 @@ const styles = StyleSheet.create({
   promptText: { color: colors.muted, fontSize: 13, textAlign: 'center' },
   warn: { color: '#ff8a80', fontWeight: 'bold' },
   row: { flexDirection: 'row', gap: 8 },
-  controls: { width: '100%', flexDirection: 'row', gap: 8 },
+  spacer: { flex: 1, minHeight: 0 },
+  controls: { width: '100%', height: CONTROLS_H, flexDirection: 'row', gap: 8 },
   flex1: { flex: 1 },
   flex2: { flex: 2 },
   result: { width: '100%', alignItems: 'center', gap: 8, paddingVertical: 8 },

@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
   scroll: {
     width: '100%',
     flexGrow: 0,   // ScrollView は放っておくと縦に広がろうとするので、中身の高さだけにする
+    flexShrink: 0, // 画面がきゅうくつでも、手札の欄は縮ませない
   },
   hand: {
     gap: 6,
