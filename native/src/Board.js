@@ -21,7 +21,7 @@
 //   3. 演出の層・文字の層
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Animated, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import { ROWS, COLS } from './game';
+import { ROWS, COLS, Engine } from './game';
 import Piece, { GAP } from './Piece';
 import FxLayer, { cellXY } from './Fx';
 import Banner from './Banner';
@@ -111,7 +111,8 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {pieces.map(({ piece, v }) => (
           // key を駒の id にする → 駒が動いても「同じ駒」として扱われ、前の場所から滑らせられる
-          <PlacedPiece key={piece.id} piece={piece} pos={cellXY(v, size)} size={size} enemy={piece.owner !== me} />
+          <PlacedPiece key={piece.id} piece={piece} pos={cellXY(v, size)} size={size} enemy={piece.owner !== me}
+            locked={Engine.isBound(state, piece.id)} />
         ))}
       </View>
 
@@ -131,7 +132,7 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
 
 // 駒1つ。置く場所は left・top で決め、動いたときだけ「前の場所との差」を 0 に向けて縮めて、滑って見せる
 // （止まっているときの位置はアニメーションに頼らないので、何があっても正しいマスに表示される）
-function PlacedPiece({ piece, pos, size, enemy }) {
+function PlacedPiece({ piece, pos, size, enemy, locked }) {
   const prev = useRef(pos);   // 前に描いた場所
   const offset = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
 
@@ -147,7 +148,7 @@ function PlacedPiece({ piece, pos, size, enemy }) {
 
   return (
     <Animated.View style={[styles.placed, { left: pos.x, top: pos.y, width: size, height: size, transform: offset.getTranslateTransform() }]}>
-      <Piece type={piece.type} enemy={enemy} size={size} />
+      <Piece type={piece.type} enemy={enemy} size={size} locked={locked} />
     </Animated.View>
   );
 }
