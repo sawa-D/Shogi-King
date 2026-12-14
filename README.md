@@ -195,9 +195,16 @@ Expo Go で開くと、**PC で動かしているテスト版**（`div` の内�
 - `eas build --platform ios` で Expo のクラウドでビルド（Mac は不要）→ TestFlight で確認 → 審査に出す
 - 注意：Web サイトをそのまま包んだだけのアプリは、審査ガイドライン4.2（最低限の機能）で断られることがある。オフラインでも遊べる・アプリならではの機能（振動など）を足すなどの対策を検討する
 
-## React Native 版（native フォルダ・rn ブランチ）
-学習を兼ねて、画面を React Native（Expo SDK 58）で作り直したもの。ルール（js/engine.js）・CPU（js/cpu.js）・音のファイル・対戦サーバーは Web 版と共通。
-Web 版とオンラインで対戦できる（同じサーバー・同じやりとり）。
+## React Native 版（native フォルダ）＝ Web 版とスマホアプリ版の両方
+学習を兼ねて、画面を React Native（Expo SDK 58）で作り直したもの。ルール（js/engine.js）・CPU（js/cpu.js）・音のファイル・対戦サーバーは共通。
+**2.0.0 から、Web 版（GitHub Pages）もこのコードから作る**（react-native-web）。1つのコードで iPhone アプリと Web 版の両方になる。
+
+- Web 版を PC で試す：native フォルダで `npx expo start --web`（ブラウザで http://localhost:8081/Shogi-King が開く）
+- 公開：main に push すると、GitHub Actions（.github/workflows/pages.yml）が Web 用に組み立てて GitHub Pages に置く。
+  初回だけ、GitHub のリポジトリの Settings → Pages → Source を「GitHub Actions」にする
+- Web 用のページのひな形は native/public/index.html、置き場所（/Shogi-King）は app.json の experiments.baseUrl
+- Myデッキ・音の設定・名前・お知らせの既読は、今までの Web 版と同じ保存場所（localStorage の shogiking.〜）なので引き継がれる
+- 古い Web 版のファイル（index.html・css・js/ui.js など）と mobile フォルダは、2.0.0 からは公開に使わない（js/engine.js・cpu.js・config.js は共通で使う）
 
 ```
 cd native

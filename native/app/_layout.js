@@ -11,7 +11,7 @@
 //   app/fx-test.js → 演出の確認画面（開発用）
 // Stack … 画面を「積み重ねる」切り替え方。新しい画面が上に重なり、戻ると下の画面が見える
 import { useState, useEffect } from 'react';
-import { View } from 'react-native';
+import { View, Platform, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../src/colors';
@@ -30,7 +30,9 @@ export default function Layout() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
-    <>
+    // Web のパソコンの広い画面では、スマホくらいの幅にして真ん中に置く（スマホではそのまま）
+    <View style={styles.outer}>
+      <View style={styles.inner}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -53,6 +55,12 @@ export default function Layout() {
         {/* ルール画面だけ、見出しバー（戻るボタン付き）を出す */}
         <Stack.Screen name="rules" options={{ headerShown: true, title: 'ルール', headerBackTitle: '戻る' }} />
       </Stack>
-    </>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  outer: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
+  inner: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 520 : undefined },
+});

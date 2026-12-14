@@ -1,7 +1,7 @@
 // BGM・効果音・振動
 // 画面の部品ではなく、アプリ全体で1つだけある「音の係」として作る
 // （どの画面からでも playSe('move') のように呼べる）
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -28,6 +28,23 @@ export async function initSound() {
   // iPhone の横のスイッチでマナーモードにしているときは鳴らさない
   await setAudioModeAsync({ playsInSilentMode: false });
   on = (await AsyncStorage.getItem(KEY_SOUND)) !== 'off';
+
+  // Web（とくに iPhone の Safari）は、タップした瞬間でないと音を鳴らし始められない。
+  // そこで最初のタップのときに、すべての音を「音量0で一瞬だけ鳴らす」ことで準備しておく
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const unlock = () => {
+      document.removeEventListener('pointerdown', unlock, true);
+      const p = getPlayers();
+      for (const [name, player] of Object.entries(p)) {
+        if (name === bgmNow) continue;   // 流している曲は止めない
+        const vol = player.volume;
+        player.volume = 0;
+        try { player.play(); player.pause(); player.seekTo(0); } catch (e) {}
+        player.volume = vol;
+      }
+    };
+    document.addEventListener('pointerdown', unlock, true);
+  }
 
   // アプリが裏に回ったら BGM を止め、戻ってきたら続きから流す
   AppState.addEventListener('change', s => {

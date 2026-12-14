@@ -101,9 +101,14 @@ function Menu({ online }) {
 
 // ---------- 相手を待つ ----------
 function Waiting({ online }) {
+  const [copied, setCopied] = useState(false);
   // Share … スマホの「共有」画面を出す（LINE などでコードを送れる）
+  // パソコンのブラウザなど「共有」がないときは、文章をコピーする
   function share() {
-    Share.share({ message: `Shogi King で対戦しよう！ ルームコード：${online.code}` });
+    const message = `Shogi King で対戦しよう！ ルームコード：${online.code}`;
+    const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && navigator.share);
+    if (canShare) { Share.share({ message }).catch(() => {}); return; }
+    try { navigator.clipboard.writeText(message); setCopied(true); } catch (e) {}
   }
   return (
     <Center>
@@ -111,7 +116,7 @@ function Waiting({ online }) {
       <Text style={styles.sub}>このルームコードを相手に伝えてください</Text>
       <Text style={styles.roomCode} selectable>{online.code}</Text>
       <View style={styles.buttons}>
-        <Button label="コードを送る" onPress={share} />
+        <Button label={copied ? 'コピーしました' : 'コードを送る'} onPress={share} />
         <Button label="やめる" sub onPress={online.cancel} />
       </View>
       <Text style={styles.hint}>LINE などでコードを送るために、ほかのアプリに切り替えても大丈夫です</Text>

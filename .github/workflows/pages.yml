@@ -1,0 +1,52 @@
+# Web 版を GitHub Pages に出す（main に push すると自動で動く）
+# native フォルダ（React Native 版）を Web 用に組み立てて、https://sawa-d.github.io/Shogi-King/ に置く
+# ※ GitHub のリポジトリの Settings → Pages → Source を「GitHub Actions」にしておく必要がある
+name: Web 版を公開
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # GitHub の画面（Actions タブ）から手動でも動かせる
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - run: npm ci
+      - run: npx expo export --platform web --output-dir dist
+      # 画面の途中の URL（/Shogi-King/game など）を直接開いたり、再読み込みしたりしても表示できるように、
+      # 画面ごとに同じ中身のページを置いておく（それ以外の見つからないページも index.html の中身を返す）
+      - run: |
+          for page in game random online ranking deck rules news; do cp dist/index.html "dist/$page.html"; done
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: native/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

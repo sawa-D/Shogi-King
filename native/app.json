@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Shogi King RN",
+    "name": "Shogi King",
     "slug": "shogi-king-rn",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -20,13 +20,22 @@
       "package": "io.github.sawad.shogiking.rn"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "lang": "ja",
+      "name": "Shogi King",
+      "shortName": "Shogi King",
+      "themeColor": "#1d1410",
+      "backgroundColor": "#1d1410"
     },
     "backgroundColor": "#1d1410",
     "plugins": [
       "expo-router",
       "expo-audio"
     ],
-    "scheme": "shogiking-rn"
+    "scheme": "shogiking-rn",
+    "experiments": {
+      "baseUrl": "/Shogi-King"
+    }
   }
 }
