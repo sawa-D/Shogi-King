@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Shogi King RN",
+    "slug": "shogi-king-rn",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "io.github.sawad.shogiking.rn"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1d1410",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "io.github.sawad.shogiking.rn"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "backgroundColor": "#1d1410"
+  }
+}

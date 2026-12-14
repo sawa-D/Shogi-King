@@ -1,0 +1,23 @@
+// ルールエンジンとの「つなぎ役」
+// engine.js / cpu.js は Web 版・サーバーと同じファイルをそのまま使う（ルールを1か所で管理するため）
+import Engine from '../../js/engine.js';
+
+export { Engine };
+export const { CONFIG, CARDS, ROWS, COLS } = Engine;
+
+// 新しい対局を作る（今はお互い標準デッキ、先手は自分）
+export function newGame() {
+  const { state } = Engine.createGame({
+    decks: [CONFIG.DECK, CONFIG.DECK],
+    first: 0,
+    seed: Math.floor(Math.random() * 2 ** 32),
+    now: Date.now(),
+  });
+  return state;
+}
+
+// 盤面のマスに表示する文字（相手の王だけ「玉」）
+export function pieceLabel(piece) {
+  if (piece.type === 'king') return piece.owner === 1 ? '玉' : '王';
+  return CARDS[piece.type].short;
+}

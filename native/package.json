@@ -1,0 +1,17 @@
+{
+  "name": "shogi-king-native",
+  "version": "1.0.0",
+  "main": "index.js",
+  "private": true,
+  "description": "Shogi King の React Native 版（学習用に作り直し中）。ルールは ../js/engine.js を共有",
+  "scripts": {
+    "start": "expo start"
+  },
+  "dependencies": {
+    "expo": "~58.1.3",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1"
+  }
+}
