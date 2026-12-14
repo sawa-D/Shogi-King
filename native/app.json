@@ -22,6 +22,10 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "backgroundColor": "#1d1410"
+    "backgroundColor": "#1d1410",
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "shogiking-rn"
   }
 }

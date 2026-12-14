@@ -6,11 +6,11 @@ import Cpu from '../../js/cpu.js';
 export { Engine, Cpu };
 export const { CONFIG, CARDS, ROWS, COLS } = Engine;
 
-// 新しい対局を作る（今はお互い標準デッキ、先手は自分）
-export function newGame() {
+// 新しい対局を作る（今はお互い標準デッキ）。first … 先手のプレイヤー（0＝自分、1＝CPU）
+export function newGame(first = 0) {
   const { state } = Engine.createGame({
     decks: [CONFIG.DECK, CONFIG.DECK],
-    first: 0,
+    first,
     seed: Math.floor(Math.random() * 2 ** 32),
     now: Date.now(),
   });

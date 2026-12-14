@@ -14,8 +14,8 @@ const clone = state => JSON.parse(JSON.stringify(state));
 const same = (a, b) => a.r === b.r && a.c === b.c;
 const LOG_MAX = 30;   // 記録しておく文章の数
 
-export function useGame() {
-  const [state, setState] = useState(newGame);   // 対局の状態
+export function useGame(first = 0) {
+  const [state, setState] = useState(() => newGame(first));   // 対局の状態
   const [sel, setSel] = useState(null);           // 選んでいる駒やカード（と、行けるマス）
   const [message, setMessage] = useState('');     // 今の操作の説明
   const [log, setLog] = useState([]);             // 起きたことの記録（新しい順）
@@ -154,7 +154,7 @@ export function useGame() {
   const pass = () => dispatch({ type: 'endTurn' });
 
   function restart() {
-    setState(newGame());
+    setState(newGame(first));
     clearSel();
     setLog([]);
   }
