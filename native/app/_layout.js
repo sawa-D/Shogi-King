@@ -13,6 +13,7 @@
 import { useState, useEffect } from 'react';
 import { View, Platform, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../src/colors';
 import { initSound } from '../src/sound';
@@ -31,8 +32,10 @@ export default function Layout() {
 
   return (
     // Web のパソコンの広い画面では、スマホくらいの幅にして真ん中に置く（スマホではそのまま）
+    // Web では、画面の上下に余白をとる（下の styles.outer を参照）。その内側に SafeAreaProvider を
+    // もう1つ置くと、内側の画面は「端からの余白は 0」として扱うので、余白が二重にならない
     <View style={styles.outer}>
-      <View style={styles.inner}>
+      <SafeAreaProvider style={styles.inner}>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -55,12 +58,19 @@ export default function Layout() {
         {/* ルール画面だけ、見出しバー（戻るボタン付き）を出す */}
         <Stack.Screen name="rules" options={{ headerShown: true, title: 'ルール', headerBackTitle: '戻る' }} />
       </Stack>
-      </View>
+      </SafeAreaProvider>
     </View>
   );
 }
 
+// Web の画面の上下の余白
+//   iPhone のホーム画面から開いたときは、時計や電池の帯（env(safe-area-inset-top)）の下から始める。
+//   ふつうの Safari でも、いちばん上はタップしにくいので、最低 24px ＋ 12px あける（前の Web 版と同じ）
+const webPadding = Platform.OS === 'web'
+  ? { paddingTop: 'calc(max(env(safe-area-inset-top), 24px) + 12px)', paddingBottom: 'env(safe-area-inset-bottom)' }
+  : {};
+
 const styles = StyleSheet.create({
-  outer: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
+  outer: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', ...webPadding },
   inner: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 520 : undefined },
 });
