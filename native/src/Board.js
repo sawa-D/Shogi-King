@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center', // 縦方向の中央
   },
   fill: {
-    ...StyleSheet.absoluteFillObject, // マス全体に重ねる
+    ...StyleSheet.absoluteFill, // マス全体に重ねる
   },
   guard: {
     position: 'absolute',
@@ -224,14 +224,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   gekikaGlow: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: -3,
     borderRadius: 8,
     borderWidth: 3,
     borderColor: '#ff3b2f',
   },
   bannerWrap: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

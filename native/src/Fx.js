@@ -128,7 +128,7 @@ function Reticle({ at, size, piece, enemy }) {
       <Animated.View style={[circleStyle(c.x, c.y, s), {
         opacity: lerp(v, [0, 0.5, 0.7, 1], [0, 1, 1, 0]),
         transform: [{ scale: lerp(v, [0, 0.5, 1], [2, 1, 0.8]) }, { rotate: lerp(v, [0, 0.5, 1], ['-90deg', '0deg', '0deg']) }] }]}>
-        <View style={{ ...StyleSheet.absoluteFillObject, margin: s * 0.12, borderRadius: s, borderWidth: 3, borderColor: '#5fd08f' }} />
+        <View style={{ ...StyleSheet.absoluteFill, margin: s * 0.12, borderRadius: s, borderWidth: 3, borderColor: '#5fd08f' }} />
         <View style={[line, { left: s / 2 - 1.5, top: 0, width: 3, height: s * 0.24 }]} />
         <View style={[line, { left: s / 2 - 1.5, bottom: 0, width: 3, height: s * 0.24 }]} />
         <View style={[line, { top: s / 2 - 1.5, left: 0, height: 3, width: s * 0.24 }]} />
