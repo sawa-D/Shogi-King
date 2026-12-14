@@ -7,7 +7,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const NEWS = [
   { version: '1.0.0', date: '2026-12-14', title: 'アプリ版の公開', items: [
-    'CPU対戦・オンライン対戦・Myデッキで遊べます',
+    'CPU対戦・ランダムマッチ・ルームコードでの対戦・Myデッキで遊べます',
+    'ランダムマッチの勝ち負けでレートが変わり、上位の人はランキングに載ります',
     'オンライン対戦では、ブラウザ版（Web版）で遊んでいる人とも対戦できます',
     '駒を選んだときや駒を取ったとき、スマホが振動します',
   ]},

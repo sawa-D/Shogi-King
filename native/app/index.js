@@ -42,10 +42,17 @@ export default function Title() {
 
         <View style={styles.buttons}>
           {/* router.push(行き先) で、新しい画面を上に重ねる。? の後ろは画面に渡す情報 */}
-          <Button label="CPUと対戦（先攻）" onPress={() => router.push('/game?first=0')} />
-          <Button label="CPUと対戦（後攻）" onPress={() => router.push('/game?first=1')} />
-          <Button label="オンライン対戦" onPress={() => router.push('/online')} />
-          <Button label="Myデッキ" sub onPress={() => router.push('/deck')} />
+          <Button label="ランダムマッチ" onPress={() => router.push('/random')} />
+          <Button label="ルームコードで対戦" onPress={() => router.push('/online')} />
+          {/* CPU 戦は、先攻・後攻のボタンを横に並べる */}
+          <View style={styles.pair}>
+            <View style={styles.half}><Button label="CPU（先攻）" sub onPress={() => router.push('/game?first=0')} /></View>
+            <View style={styles.half}><Button label="CPU（後攻）" sub onPress={() => router.push('/game?first=1')} /></View>
+          </View>
+          <View style={styles.pair}>
+            <View style={styles.half}><Button label="Myデッキ" sub onPress={() => router.push('/deck')} /></View>
+            <View style={styles.half}><Button label="ランキング" sub onPress={() => router.push('/ranking')} /></View>
+          </View>
         </View>
         <Text style={styles.note}>使用デッキ：{deckName}</Text>
         <Text style={styles.ver}>v{APP_VERSION}</Text>
@@ -98,6 +105,13 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 11,
     opacity: 0.6,
+  },
+  pair: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  half: {
+    flex: 1,
   },
   dot: {
     position: 'absolute',

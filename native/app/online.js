@@ -5,18 +5,16 @@ import { useState, useEffect } from 'react';
 import { View, Text, TextInput, Share, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import MatchView from '../src/MatchView';
+import OnlineMatch from '../src/OnlineMatch';
 import Button from '../src/Button';
 import { useOnline } from '../src/useOnline';
-import { useNow } from '../src/Clock';
 import { loadName } from '../src/online';
-import { confirmDialog } from '../src/confirm';
 import { colors } from '../src/colors';
 
 export default function Online() {
   const online = useOnline();
 
-  if (online.phase === 'game') return <OnlineMatch online={online} />;
+  if (online.phase === 'game') return <OnlineMatchScreen online={online} />;
   if (online.phase === 'waiting') return <Waiting online={online} />;
   if (online.phase === 'creating' || online.phase === 'joining') {
     return (
@@ -123,52 +121,8 @@ function Waiting({ online }) {
 }
 
 // ---------- 対局 ----------
-function OnlineMatch({ online }) {
-  const { view: state, me } = online;
-
-  // メニューの「降参する」「タイトルに戻る」
-  // 画面を閉じると useOnline の片付けで leave が送られ、対局中ならサーバーが降参として扱う
-  function resign() {
-    confirmDialog('降参しますか？', 'あなたの負けになり、タイトルに戻ります', '降参する', () => router.back());
-  }
-  function toTitle() {
-    if (state.over) { router.back(); return; }
-    resign();
-  }
-
-  return (
-    <MatchView
-      state={state}
-      me={me}
-      names={online.names}
-      input={online.input}
-      events={online.events}
-      clockOffset={online.offset}
-      busy={online.pending}
-      waitingText={`${online.names[1 - me]}の番です`}
-      notice={<NetNotice online={online} />}
-      onTitle={toTitle}
-      onResign={resign}
-      resultExtra={<Rematch online={online} />}
-    />
-  );
-}
-
-// 通信の様子（自分の接続が切れた／相手の接続が切れた）
-// 相手の残り秒数を数えるため、この部品だけ 0.25秒ごとに描き直す
-function NetNotice({ online }) {
-  const { view: state, me, room } = online;
-  const opp = room.players[1 - me];
-  const oppGone = !state.over && opp && !opp.connected && opp.discAt;
-  const now = useNow(online.offset, !!oppGone);
-  let text = null;
-  if (!state.over && !online.netOk) text = '接続が切れました。つなぎ直しています…';
-  else if (oppGone) {
-    const left = Math.max(0, Math.ceil((opp.discAt + room.disconnectLimitMs - now) / 1000));
-    text = `相手の接続が切れました。再接続を待っています（あと${left}秒で相手の負け）`;
-  }
-  if (!text) return null;
-  return <Text style={styles.notice}>{text}</Text>;
+function OnlineMatchScreen({ online }) {
+  return <OnlineMatch online={online} resultExtra={<Rematch online={online} />} />;
 }
 
 // 対局後：再戦
@@ -212,5 +166,4 @@ const styles = StyleSheet.create({
   roomCode: { color: colors.accent, fontSize: 48, fontWeight: 'bold', letterSpacing: 8, marginVertical: 8 },
   hint: { color: colors.muted, fontSize: 12, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10 },
-  notice: { color: '#ff8a80', fontSize: 12, textAlign: 'center' },
 });

@@ -4,9 +4,19 @@
   "main": "src/index.js",
   "compatibility_date": "2025-09-01",
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      // ランダムマッチの待合室（1つだけ）
+      { "name": "LOBBY", "class_name": "Lobby" }
+    ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Room"] }
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Lobby"] }
+  ],
+  // データベース（ニックネーム・レート・ランキング）
+  // database_id は `npx wrangler d1 create shogi-king` を実行したときに表示される値に書き換える
+  "d1_databases": [
+    { "binding": "DB", "database_name": "shogi-king", "database_id": "ここに database_id を貼る" }
   ]
 }

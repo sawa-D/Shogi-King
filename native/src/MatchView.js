@@ -2,6 +2,7 @@
 // 並びは Web 版と同じ：相手のバー → 盤面 → 自分のバー → 説明 → 手札 → ボタン → 起きたことの記録
 // 受け取るもの（props）
 //   state, me, names … 対局の状態・自分の席・2人の名前
+//   ratings          … 2人のレート（ランダムマッチだけ。名前の横に小さく出す）
 //   input            … useInput の戻り値（タップの係）
 //   events           … useEvents の戻り値（記録・演出の係）
 //   clockOffset      … 持ち時間の時計のずれ（オンラインはサーバーとのずれ。CPU 戦は 0）
@@ -25,7 +26,7 @@ import { isSoundOn, setSoundOn } from './sound';
 import { resultReason } from './describe';
 import { colors } from './colors';
 
-export default function MatchView({ state, me, names, input, events, clockOffset = 0, notice, busy, waitingText, onTitle, onResign, resultExtra }) {
+export default function MatchView({ state, me, names, ratings, input, events, clockOffset = 0, notice, busy, waitingText, onTitle, onResign, resultExtra }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { height } = useWindowDimensions();
   const opp = 1 - me;
@@ -56,7 +57,7 @@ export default function MatchView({ state, me, names, input, events, clockOffset
 
   return (
     <SafeAreaView style={styles.screen}>
-      <PlayerBar name={names[opp]} player={state.players[opp]} active={!state.over && state.cur === opp}
+      <PlayerBar name={names[opp]} rating={ratings && ratings[opp]} player={state.players[opp]} active={!state.over && state.cur === opp}
         clock={<ClockText state={state} p={opp} offset={clockOffset} />} />
 
       <Board
@@ -73,7 +74,7 @@ export default function MatchView({ state, me, names, input, events, clockOffset
         gekika={mine.gekika}
       />
 
-      <PlayerBar name={names[me] === 'あなた' ? 'あなた' : `${names[me]}（あなた）`} player={mine} active={!state.over && state.cur === me}
+      <PlayerBar name={names[me] === 'あなた' ? 'あなた' : `${names[me]}（あなた）`} rating={ratings && ratings[me]} player={mine} active={!state.over && state.cur === me}
         clock={<ClockText state={state} p={me} offset={clockOffset} />} />
 
       {/* 説明（対象のない指令を選んだときは「使う」「やめる」も出す） */}
@@ -126,12 +127,15 @@ export default function MatchView({ state, me, names, input, events, clockOffset
 
 // プレイヤー1人分の情報（名前・マナ・持ち時間・手札と山札の枚数）
 // オンラインでは相手の手札・山札の中身は届かず、枚数（handCount・deckCount）だけが届く
-function PlayerBar({ name, player, active, clock }) {
+function PlayerBar({ name, rating, player, active, clock }) {
   const hand = player.handCount ?? player.hand.length;   // ?? … 左が null/undefined のときだけ右を使う
   const deck = player.deckCount ?? player.deck.length;
   return (
     <View style={[styles.bar, active && styles.barActive]}>
-      <Text style={styles.barName} numberOfLines={1}>{name}{player.gekika ? '（激化）' : ''}</Text>
+      <View style={styles.barLeft}>
+        <Text style={styles.barName} numberOfLines={1}>{name}{player.gekika ? '（激化）' : ''}</Text>
+        {rating != null && <Text style={styles.barRating}>レート {rating}</Text>}
+      </View>
       <Text style={styles.mana}>
         {'◆'.repeat(player.mana)}
         <Text style={styles.manaOff}>{'◇'.repeat(Math.max(0, player.maxMana - player.mana))}</Text>
@@ -188,7 +192,9 @@ const styles = StyleSheet.create({
   barActive: {
     borderColor: colors.accent,   // 手番の人のバーを金色のふちで目立たせる
   },
-  barName: { color: colors.text, fontWeight: 'bold', fontSize: 13, flexShrink: 1 },
+  barLeft: { flexShrink: 1 },
+  barName: { color: colors.text, fontWeight: 'bold', fontSize: 13 },
+  barRating: { color: colors.muted, fontSize: 11 },
   mana: { color: '#7fc8ff', fontSize: 15, letterSpacing: 1 },
   manaOff: { color: '#4a5a66' },
   barRight: { alignItems: 'flex-end' },

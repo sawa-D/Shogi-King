@@ -209,9 +209,29 @@ npx expo start          # QR コードを Expo Go で読む
 - タイトルの「演出の確認（開発用）」は `npx expo start` のときだけ出る
 - お知らせは native/src/news.js（Web 版の js/news.js とは別）。アプリを更新するときは、いちばん上に書き足し、app.json の version も同じ番号にする
 
+### ランダムマッチ・ランキング（React Native 版だけ）
+- はじめてランダムマッチを押したときにニックネームを登録する（重複・NG ワードは不可）。サーバーが ID と合言葉（トークン）を発行し、スマホに保存する
+- 待合室（Lobby）で2人そろえば対局。15〜20秒たっても相手がいなければ、サーバーの CPU（bot）が相手になる（ふつうの名前で表示。ルールに「CPU が相手になることがある」と記載）
+- レート（Elo）：はじめは1500。人どうしは K=32、bot 戦は K=16。ランダムマッチでは再戦なし（「もう一度さがす」）
+- ランキング：5戦以上・最近30日間に対戦した人の上位5人と自分の順位。bot は載らない
+- アカウントの削除：ランキング画面から（App Store のルール）
+- サーバー：server/src/accounts.js（名前・合言葉・レート・ランキング）、server/src/index.js の Lobby と Room（ranked・bot）
+- データベース：Cloudflare D1（表は初回に自動で作る）。テスト：`npx wrangler dev --var BOT_WAIT_MS:2000 --var BOT_SPEED:0.05 --var MATCH_JOIN_MS:3000` を起動して `node tests/ranked-test.mjs`
+
+#### 本番サーバーに出す手順（初回だけ D1 を作る）
+```
+cd server
+npx wrangler d1 create shogi-king
+```
+表示された `database_id` を server/wrangler.jsonc の「ここに database_id を貼る」に入れてから
+```
+npx wrangler deploy
+```
+ルームコードの対戦（Web 版）はそのまま動く。
+
 | 場所 | 中身 |
 |---|---|
-| native/app/ | 画面（index＝タイトル、game＝CPU戦、online＝オンライン対戦、deck＝Myデッキ、rules＝ルール、news＝お知らせ、fx-test＝演出の確認） |
+| native/app/ | 画面（index＝タイトル、game＝CPU戦、random＝ランダムマッチ、online＝ルームコードで対戦、ranking＝ランキング、deck＝Myデッキ、rules＝ルール、news＝お知らせ、fx-test＝演出の確認） |
 | native/src/useGame.js | CPU 戦の進行 |
 | native/src/useOnline.js | オンライン対戦の進行（接続・再接続・再戦） |
 | native/src/useInput.js | タップ → 操作（CPU 戦・オンラインで共通） |
