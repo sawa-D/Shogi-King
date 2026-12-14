@@ -207,10 +207,11 @@ npx expo start          # QR コードを Expo Go で読む
 
 - 手元のサーバー（server フォルダで `npm run dev`）につなぐときは `EXPO_PUBLIC_SERVER=http://PCのIP:8787 npx expo start`
 - タイトルの「演出の確認（開発用）」は `npx expo start` のときだけ出る
+- お知らせは native/src/news.js（Web 版の js/news.js とは別）。アプリを更新するときは、いちばん上に書き足し、app.json の version も同じ番号にする
 
 | 場所 | 中身 |
 |---|---|
-| native/app/ | 画面（index＝タイトル、game＝CPU戦、online＝オンライン対戦、deck＝Myデッキ、rules＝ルール、fx-test＝演出の確認） |
+| native/app/ | 画面（index＝タイトル、game＝CPU戦、online＝オンライン対戦、deck＝Myデッキ、rules＝ルール、news＝お知らせ、fx-test＝演出の確認） |
 | native/src/useGame.js | CPU 戦の進行 |
 | native/src/useOnline.js | オンライン対戦の進行（接続・再接続・再戦） |
 | native/src/useInput.js | タップ → 操作（CPU 戦・オンラインで共通） |

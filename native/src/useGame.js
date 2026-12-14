@@ -49,6 +49,21 @@ export function useGame(first = 0, myDeck) {
     return () => clearTimeout(timer);   // 片付け：待っている間に対局が変わったら取り消す
   }, [state]);
 
+  // 持ち時間：今の手番の人の時間が切れる時刻に、タイマーをかけておく
+  // （手番が変わると state が変わるので、古いタイマーは片付けて、かけ直す）
+  useEffect(() => {
+    if (state.over) return;
+    const at = Engine.timeUpAt(state);   // 時間が切れる時刻（時計が止まっているときは Infinity）
+    if (!Number.isFinite(at)) return;
+    const timer = setTimeout(() => {
+      const next = clone(state);
+      const res = Engine.forfeit(next, next.cur, 'timeout');   // 時間切れの人の負け
+      setState(next);
+      events.handleEvents(res.events);
+    }, Math.max(0, at - Date.now()));
+    return () => clearTimeout(timer);
+  }, [state]);
+
   function restart() {
     setState(newGame(first, myDeck));
     input.clearSel();

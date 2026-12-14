@@ -4,18 +4,23 @@ import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { loadPlayDeck } from '../src/storage';
+import { hasUnreadNews, hasNewsDot, APP_VERSION } from '../src/news';
 import SoundButton from '../src/SoundButton';
 import Button from '../src/Button';
 import { colors } from '../src/colors';
 
 export default function Title() {
   const [deckName, setDeckName] = useState('');
+  const [newsDot, setNewsDot] = useState(false);   // お知らせボタンの赤い点
 
-  // この画面が表示されるたびに（Myデッキから戻ってきたときも）、使うデッキの名前を読み直す
+  // この画面が表示されるたびに（ほかの画面から戻ってきたときも）、表示を読み直す
   // useEffect は「最初の1回」だけなので、ここでは useFocusEffect を使う
   useFocusEffect(
     useCallback(() => {
       loadPlayDeck().then(deck => setDeckName(deck.name));
+      hasNewsDot().then(setNewsDot);
+      // アップデート後の最初の1回だけ、お知らせを出す（見たら既読になるので、次からは出ない）
+      hasUnreadNews().then(unread => { if (unread) router.push('/news?popup=1'); });
     }, [])
   );
 
@@ -25,6 +30,10 @@ export default function Title() {
       <View style={styles.corner}>
         <SoundButton />
         <Button label="ルール" small onPress={() => router.push('/rules')} />
+        <View>
+          <Button label="お知らせ" small onPress={() => router.push('/news')} />
+          {newsDot && <View style={styles.dot} />}
+        </View>
       </View>
 
       <View style={styles.center}>
@@ -39,6 +48,7 @@ export default function Title() {
           <Button label="Myデッキ" sub onPress={() => router.push('/deck')} />
         </View>
         <Text style={styles.note}>使用デッキ：{deckName}</Text>
+        <Text style={styles.ver}>v{APP_VERSION}</Text>
 
         {/* __DEV__ … 開発中（npx expo start で動かしているとき）だけ true。ストアに出すアプリでは false */}
         {__DEV__ && (
@@ -83,6 +93,22 @@ const styles = StyleSheet.create({
   buttons: {
     width: 260,
     gap: 12,
+  },
+  ver: {
+    color: colors.muted,
+    fontSize: 11,
+    opacity: 0.6,
+  },
+  dot: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: '#e5483b',
+    borderWidth: 2,
+    borderColor: colors.bg,
   },
   dev: {
     marginTop: 24,

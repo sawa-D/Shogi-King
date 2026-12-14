@@ -5,6 +5,7 @@
 //   app/rules.js  → ルール画面
 //   app/deck.js   → Myデッキ画面
 //   app/online.js → オンライン対戦の画面
+//   app/news.js   → お知らせ
 //   app/fx-test.js → 演出の確認画面（開発用）
 // Stack … 画面を「積み重ねる」切り替え方。新しい画面が上に重なり、戻ると下の画面が見える
 import { useState, useEffect } from 'react';
@@ -13,13 +14,15 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../src/colors';
 import { initSound } from '../src/sound';
+import { initNews } from '../src/news';
 
 export default function Layout() {
-  // アプリの起動時に1回だけ、音の準備をする（保存してある ON / OFF も読み込む）
+  // アプリの起動時に1回だけ、音とお知らせの準備をする（保存してある ON / OFF なども読み込む）
   // 準備が終わるまでは、背景色だけの画面を出しておく
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    initSound().finally(() => setReady(true));   // 失敗しても画面は出す
+    // Promise.all … 2つを同時に進めて、両方終わるのを待つ。finally … 失敗しても画面は出す
+    Promise.all([initSound(), initNews()]).finally(() => setReady(true));
   }, []);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
@@ -41,6 +44,8 @@ export default function Layout() {
         <Stack.Screen name="deck" options={{ gestureEnabled: false }} />
         {/* オンライン対戦も、うっかり抜けて降参にならないよう、スワイプでは戻れないようにする */}
         <Stack.Screen name="online" options={{ gestureEnabled: false }} />
+        {/* お知らせは、下からせり上がる「モーダル」で出す（下に引っぱっても閉じられる） */}
+        <Stack.Screen name="news" options={{ presentation: 'modal', contentStyle: { backgroundColor: colors.panel } }} />
         {/* ルール画面だけ、見出しバー（戻るボタン付き）を出す */}
         <Stack.Screen name="rules" options={{ headerShown: true, title: 'ルール', headerBackTitle: '戻る' }} />
       </Stack>
