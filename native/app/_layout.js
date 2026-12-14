@@ -4,6 +4,7 @@
 //   app/game.js   → 対局画面
 //   app/rules.js  → ルール画面
 //   app/deck.js   → Myデッキ画面
+//   app/fx-test.js → 演出の確認画面（開発用）
 // Stack … 画面を「積み重ねる」切り替え方。新しい画面が上に重なり、戻ると下の画面が見える
 import { useState, useEffect } from 'react';
 import { View } from 'react-native';

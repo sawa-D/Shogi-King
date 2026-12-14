@@ -38,6 +38,13 @@ export default function Title() {
           <Button label="Myデッキ" sub onPress={() => router.push('/deck')} />
         </View>
         <Text style={styles.note}>使用デッキ：{deckName}</Text>
+
+        {/* __DEV__ … 開発中（npx expo start で動かしているとき）だけ true。ストアに出すアプリでは false */}
+        {__DEV__ && (
+          <View style={styles.dev}>
+            <Button label="演出の確認（開発用）" small sub onPress={() => router.push('/fx-test')} />
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -75,6 +82,9 @@ const styles = StyleSheet.create({
   buttons: {
     width: 260,
     gap: 12,
+  },
+  dev: {
+    marginTop: 24,
   },
   note: {
     color: colors.muted,

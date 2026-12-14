@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Engine, Cpu, CARDS, newGame } from './game';
 import { describeAll } from './describe';
 import { playSe, playBgm, stopBgm, haptic } from './sound';
+import { effectsFor } from './effects';
 
 export const ME = 0;   // 自分（下側）
 export const CPU = 1;  // CPU（上側）
@@ -14,12 +15,17 @@ export const CPU = 1;  // CPU（上側）
 const clone = state => JSON.parse(JSON.stringify(state));
 const same = (a, b) => a.r === b.r && a.c === b.c;
 const LOG_MAX = 30;   // 記録しておく文章の数
+// 自分が先手のとき、対局の最初に出す「YOUR TURN」
+const startBanner = () => ({ id: `start-${Date.now()}`, text: 'YOUR TURN', kind: 'turn' });
 
 export function useGame(first = 0, myDeck) {
   const [state, setState] = useState(() => newGame(first, myDeck));   // 対局の状態
   const [sel, setSel] = useState(null);           // 選んでいる駒やカード（と、行けるマス）
   const [message, setMessage] = useState('');     // 今の操作の説明
   const [log, setLog] = useState([]);             // 起きたことの記録（新しい順）
+  const [fx, setFx] = useState([]);               // 表示中の演出
+  const [shake, setShake] = useState(null);       // 盤面の揺れ { key, strength }
+  const [banner, setBanner] = useState(() => first === ME ? startBanner() : null);   // 中央の文字
 
   const myTurn = !state.over && state.cur === ME;
   const reapTargets = myTurn ? Engine.reapTargets(state) : [];
@@ -44,6 +50,18 @@ export function useGame(first = 0, myDeck) {
     }
   }
 
+  // 出来事に合わせて演出を出す
+  function showEffects(events) {
+    const e = effectsFor(events, ME);
+    if (e.fx.length) setFx(old => [...old, ...e.fx]);
+    if (e.shake) setShake(old => ({ key: (old ? old.key : 0) + 1, strength: e.shake }));
+    if (e.banner) setBanner(e.banner);
+  }
+  // 演出が終わったら一覧から消す
+  const removeFx = id => setFx(old => old.filter(e => e.id !== id));
+  // 消え終わった文字が今の文字と同じときだけ消す（その間に新しい文字が出ていたら、そちらは残す）
+  const clearBanner = id => setBanner(b => (b && b.id === id ? null : b));
+
   function clearSel() {
     setSel(null);
     setMessage('');
@@ -58,6 +76,7 @@ export function useGame(first = 0, myDeck) {
     clearSel();
     addLog(res.events);
     playEventSounds(res.events);
+    showEffects(res.events);
   }
 
   // CPU の番になったら、少し待ってから1手ずつ指す
@@ -70,7 +89,7 @@ export function useGame(first = 0, myDeck) {
       const res = Engine.apply(next, action, Date.now());
       if (!res.ok) Engine.forfeit(next, CPU, 'resign');   // 念のため（ふつうは起きない）
       setState(next);   // state が変わる → この useEffect がもう一度動く → 次の1手
-      if (res.ok) { addLog(res.events); playEventSounds(res.events); }
+      if (res.ok) { addLog(res.events); playEventSounds(res.events); showEffects(res.events); }
     }, 600);
     return () => clearTimeout(timer);   // 片付け：待っている間に対局が変わったら取り消す
   }, [state]);
@@ -176,11 +195,14 @@ export function useGame(first = 0, myDeck) {
     setState(newGame(first, myDeck));
     clearSel();
     setLog([]);
+    setFx([]);
+    setBanner(first === ME ? startBanner() : null);
     playBgm('bgmGame');   // 激化の曲になっていても、ふつうの曲に戻す
   }
 
   return {
     state, sel, message, log, myTurn, reapTargets, canPass,
+    fx, shake, banner, removeFx, clearBanner,
     onCellPress, onCardPress, confirmCommand, pass, restart,
   };
 }

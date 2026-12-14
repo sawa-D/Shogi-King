@@ -75,7 +75,18 @@ function Match({ first, deck }) {
 
       <Log lines={game.log} first={first} />
 
-      <Board state={state} sel={sel} reapTargets={game.reapTargets} onCellPress={game.onCellPress} />
+      <Board
+        state={state}
+        sel={sel}
+        reapTargets={game.reapTargets}
+        onCellPress={game.onCellPress}
+        fx={game.fx}
+        onFxDone={game.removeFx}
+        shake={game.shake}
+        banner={game.banner}
+        onBannerDone={game.clearBanner}
+        gekika={me.gekika}
+      />
 
       {/* 自分の情報と手札 */}
       <PlayerBar label="あなた" player={me} />

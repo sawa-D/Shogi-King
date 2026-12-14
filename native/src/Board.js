@@ -4,14 +4,52 @@
 //   sel          … 選んでいる駒やカード（行けるマスを色付けする）
 //   reapTargets  … 死神が破壊できるマス
 //   onCellPress  … マスがタップされたときに呼ぶ関数
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import { ROWS, COLS, pieceLabel } from './game';
+//   fx, onFxDone … 演出の一覧と、演出が終わったときに呼ぶ関数
+//   shake        … { key, strength }。key が変わったら盤面を揺らす
+//   banner, onBannerDone … 中央に出す文字と、消えたときに呼ぶ関数
+//   gekika       … true なら自分が激化中（盤面のふちを赤く光らせる）
+//
+// 盤面は3枚の層を重ねて作る
+//   1. マスの層（色・「陣」の文字・タップを受け取る）
+//   2. 駒の層（駒が動くとき、ほかのマスに隠れずに滑っていけるように、マスとは別にする）
+//   3. 演出の層・文字の層
+import { useEffect, useRef } from 'react';
+import { Animated, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { ROWS, COLS } from './game';
+import Piece, { GAP } from './Piece';
+import FxLayer from './Fx';
+import Banner from './Banner';
 import { colors } from './colors';
 
-export default function Board({ state, sel, reapTargets, onCellPress }) {
+export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDone, shake, banner, onBannerDone, gekika }) {
   // 画面の幅に合わせて、1マスの大きさを決める（最大 64）
   const { width } = useWindowDimensions();
   const size = Math.min(Math.floor((width - 32) / COLS), 64);
+  const boardW = COLS * size + (COLS + 1) * GAP;
+  const boardH = ROWS * size + (ROWS + 1) * GAP;
+
+  // ---- 揺れ ----
+  const shakeX = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!shake || !shake.strength) return;
+    const s = shake.strength;
+    const to = toValue => Animated.timing(shakeX, { toValue, duration: 60, useNativeDriver: true });
+    Animated.sequence([to(s), to(-s), to(s / 2), to(-s / 2), to(0)]).start();
+  }, [shake && shake.key]);   // key が変わったときだけ揺らす
+
+  // ---- 激化中のふちの光（ゆっくり明るくなったり暗くなったりをくり返す） ----
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!gekika) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0.3, duration: 900, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [gekika]);
 
   // マス (r,c) をどう目立たせるか
   function markOf(r, c) {
@@ -31,16 +69,20 @@ export default function Board({ state, sel, reapTargets, onCellPress }) {
   const last = state.last;
   const isLastCell = (r, c) => !!last && ((last.fr === r && last.fc === c) || (last.tr === r && last.tc === c));
 
+  // 盤面にある駒を、場所つきの一覧にする
+  const pieces = [];
+  state.board.forEach((row, r) => row.forEach((piece, c) => { if (piece) pieces.push({ piece, r, c }); }));
+
   return (
-    <View style={styles.board}>
+    <Animated.View style={[styles.board, { width: boardW, height: boardH, transform: [{ translateX: shakeX }] }]}>
+      {/* 1. マスの層 */}
       {state.board.map((row, r) => (
-        // 1行分（横に並べる）
         <View key={r} style={styles.row}>
           {row.map((piece, c) => (
             <Cell
               key={c}
               r={r}
-              piece={piece}
+              empty={!piece}
               size={size}
               mark={markOf(r, c)}
               isLast={isLastCell(r, c)}
@@ -49,7 +91,44 @@ export default function Board({ state, sel, reapTargets, onCellPress }) {
           ))}
         </View>
       ))}
-    </View>
+
+      {/* 2. 駒の層（タップは下のマスに通す） */}
+      <View pointerEvents="none" style={styles.layer}>
+        {pieces.map(({ piece, r, c }) => (
+          // key を駒の id にする → 駒が動いても「同じ駒」として扱われ、前の場所から滑らせられる
+          <PlacedPiece key={piece.id} piece={piece} r={r} c={c} size={size} />
+        ))}
+      </View>
+
+      {/* 激化中のふちの光 */}
+      {gekika && <Animated.View pointerEvents="none" style={[styles.gekikaGlow, { opacity: glow }]} />}
+
+      {/* 3. 演出の層・文字の層 */}
+      <FxLayer fx={fx} size={size} boardSize={boardW} onDone={onFxDone} />
+      {banner && (
+        <View pointerEvents="none" style={styles.bannerWrap}>
+          <Banner key={banner.id} banner={banner} onDone={() => onBannerDone(banner.id)} />
+        </View>
+      )}
+    </Animated.View>
+  );
+}
+
+// 駒1つ。場所 (r,c) が変わったら、前の場所から新しい場所へ滑らせる
+function PlacedPiece({ piece, r, c, size }) {
+  const x = GAP + c * (size + GAP);
+  const y = GAP + r * (size + GAP);
+  // ValueXY … x と y の2つを持つ Animated.Value
+  const pos = useRef(new Animated.ValueXY({ x, y })).current;
+
+  useEffect(() => {
+    Animated.timing(pos, { toValue: { x, y }, duration: 220, useNativeDriver: true }).start();
+  }, [x, y]);   // 場所が変わったときだけ動かす
+
+  return (
+    <Animated.View style={[styles.placed, { width: size, height: size, transform: pos.getTranslateTransform() }]}>
+      <Piece type={piece.type} enemy={piece.owner === 1} size={size} />
+    </Animated.View>
   );
 }
 
@@ -63,8 +142,8 @@ const markColors = {
   reap: 'rgba(160,60,200,0.75)',      // 死神が破壊できる：紫
 };
 
-// 1マス分の部品
-function Cell({ r, piece, size, mark, isLast, onPress }) {
+// 1マス分の部品（駒は描かない。駒は「駒の層」が描く）
+function Cell({ r, empty, size, mark, isLast, onPress }) {
   // 一番下の行＝自分の陣、一番上の行＝相手の陣
   const isMyJin = r === ROWS - 1;
   const isEnemyJin = r === 0;
@@ -75,47 +154,21 @@ function Cell({ r, piece, size, mark, isLast, onPress }) {
       {/* 目立たせる色を、マスの上に重ねる */}
       {mark && <View style={[styles.overlay, { backgroundColor: markColors[mark] }]} />}
       {isLast && !mark && <View style={styles.lastMark} />}
-      {piece ? (
-        <Piece piece={piece} size={size} />
-      ) : (isMyJin || isEnemyJin) ? (
-        <Text style={[styles.jinText, { fontSize: size * 0.38 }]}>陣</Text>
-      ) : null}
+      {empty && (isMyJin || isEnemyJin) && <Text style={[styles.jinText, { fontSize: size * 0.38 }]}>陣</Text>}
     </Pressable>
-  );
-}
-
-// 駒の部品（相手の駒は180度回して表示）
-function Piece({ piece, size }) {
-  const enemy = piece.owner === 1;
-  return (
-    <View
-      style={[
-        styles.piece,
-        {
-          width: size * 0.84,
-          height: size * 0.88,
-          backgroundColor: enemy ? colors.pieceEnemy : colors.piece,
-          transform: [{ rotate: enemy ? '180deg' : '0deg' }],
-        },
-      ]}
-    >
-      <Text style={[styles.pieceText, { fontSize: size * 0.42 }, piece.type === 'ryu' && styles.promoted]}>
-        {pieceLabel(piece)}
-      </Text>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   board: {
     backgroundColor: colors.line, // 枠線の色（マスのすきまから見える）
-    padding: 2,
-    gap: 2,
+    padding: GAP,
+    gap: GAP,
     borderRadius: 6,
   },
   row: {
     flexDirection: 'row', // 横に並べる（React Native のふつうは縦並び）
-    gap: 2,
+    gap: GAP,
   },
   cell: {
     alignItems: 'center',     // 横方向の中央
@@ -131,16 +184,26 @@ const styles = StyleSheet.create({
   jinText: {
     color: 'rgba(255,255,255,0.13)',
   },
-  piece: {
+  layer: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  placed: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 4,
   },
-  pieceText: {
-    color: colors.pieceText,
-    fontWeight: 'bold',
+  gekikaGlow: {
+    ...StyleSheet.absoluteFillObject,
+    margin: -3,
+    borderRadius: 8,
+    borderWidth: 3,
+    borderColor: '#ff3b2f',
   },
-  promoted: {
-    color: colors.red,
+  bannerWrap: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -18,9 +18,3 @@ export function newGame(first = 0, myDeck = CONFIG.DECK) {
   });
   return state;
 }
-
-// 盤面のマスに表示する文字（相手の王だけ「玉」）
-export function pieceLabel(piece) {
-  if (piece.type === 'king') return piece.owner === 1 ? '玉' : '王';
-  return CARDS[piece.type].short;
-}
