@@ -17,7 +17,7 @@ import { View, Text, Modal, StyleSheet, useWindowDimensions } from 'react-native
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Board from './Board';
-import Hand from './Hand';
+import Hand, { handHeight } from './Hand';
 import Log from './Log';
 import Button from './Button';
 import { ClockText } from './Clock';
@@ -39,7 +39,7 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
   // 盤面以外の部品の高さを固定しておくと、ログや説明文が増えても、手札やメニューの位置が動かない
   const insets = useSafeAreaInsets();
   const [areaH, setAreaH] = useState(0);   // この画面の実際の高さ（onLayout で測る）
-  const OTHERS = 2 * BAR_H + promptH + (small ? 104 : 136) + CONTROLS_H + logLines * 16 + 8 * gapY;
+  const OTHERS = 2 * BAR_H + promptH + handHeight(small) + CONTROLS_H + logLines * 16 + 8 * gapY;
   const boardMax = areaH ? areaH - insets.top - insets.bottom - OTHERS : undefined;
   const opp = 1 - me;
   const mine = state.players[me];

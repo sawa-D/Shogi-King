@@ -13,11 +13,13 @@ export default function Hand({ cards, usable, selectedId, onCardPress }) {
   const { height } = useWindowDimensions();
   const small = height < 720;
 
-  if (!cards.length) return <Text style={styles.empty}>手札がありません</Text>;
+  if (!cards.length) return <View style={{ height: handHeight(small), justifyContent: 'center' }}><Text style={styles.empty}>手札がありません</Text></View>;
 
   return (
     // horizontal … 横にスクロールする ScrollView
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.hand}>
+    // 高さは「カードの高さ＋上下の余白」で固定する（中身に合わせる作りだと、iPhone では低く決まってカードが切れるため）
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      style={[styles.scroll, { height: handHeight(small) }]} contentContainerStyle={styles.hand}>
       {cards.map(card => {
         const d = CARDS[card.key];
         // 激化に関係するカードは、マナの色を変える（赤＝自分が激化中だけ、緑＝相手が激化中だけ）
@@ -49,6 +51,10 @@ export default function Hand({ cards, usable, selectedId, onCardPress }) {
   );
 }
 
+// 手札の欄の高さ（MatchView でも、盤面の大きさを決めるのに使う）
+const CARD_H = 118, CARD_H_SMALL = 88, PAD_TOP = 10, PAD_BOTTOM = 6;
+export const handHeight = small => (small ? CARD_H_SMALL : CARD_H) + PAD_TOP + PAD_BOTTOM;
+
 const styles = StyleSheet.create({
   scroll: {
     width: '100%',
@@ -57,13 +63,13 @@ const styles = StyleSheet.create({
   },
   hand: {
     gap: 6,
-    paddingTop: 10,       // 選んだカードが少し上に持ち上がるぶんの余白
-    paddingBottom: 6,
+    paddingTop: PAD_TOP,       // 選んだカードが少し上に持ち上がるぶんの余白
+    paddingBottom: PAD_BOTTOM,
     paddingHorizontal: 2,
   },
   card: {
     width: 86,
-    height: 118,
+    height: CARD_H,
     borderRadius: 9,
     padding: 6,
     gap: 3,
@@ -72,7 +78,7 @@ const styles = StyleSheet.create({
   },
   cardSmall: {
     width: 78,
-    height: 88,
+    height: CARD_H_SMALL,
   },
   pieceCard: {
     backgroundColor: '#4a3220',   // 駒カード：茶色
