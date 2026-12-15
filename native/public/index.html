@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Web 版のページのひな形（npx expo export --platform web のときに使われる）
-     %LANG_ISO_CODE% や %WEB_TITLE% は、app.json の web の設定に置き換わる -->
-<html lang="%LANG_ISO_CODE%">
+     言語と題名は、ここに直接書いておく（置き換えの記号のままだと、ブラウザのタブに記号が出てしまうため） -->
+<html lang="ja">
   <head>
     <meta charset="utf-8" />
     <!-- スマホで拡大・縮小させない。iPhone の画面の端（ノッチ）まで使う -->
@@ -9,11 +9,13 @@
     <!-- iPhone の「ホーム画面に追加」で、アプリのように全画面で開く（今までの Web 版と同じ） -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- 上の時計や電池の帯：背景が明るい色なので、文字は黒にする（default） -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#f2ebdd" />
     <meta name="apple-mobile-web-app-title" content="Shogi King" />
-    <title>%WEB_TITLE%</title>
+    <title>Shogi King</title>
     <style id="expo-reset">
-      html, body { height: 100%; background: #1d1410; }
+      html, body { height: 100%; background: #f2ebdd; }   /* 墨と朱の背景（生成り色）。画面の端や読み込み中もこの色 */
       body { overflow: hidden; }
       #root { display: flex; height: 100%; flex: 1; }
       /* ダブルタップでの拡大や、長押しでの文字選択を防ぐ（ゲームの操作のじゃまになるため） */
