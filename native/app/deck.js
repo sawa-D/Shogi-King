@@ -38,6 +38,7 @@ export default function Deck() {
   const [open, setOpen] = useState(null);     // 説明の欄を出しているカード（なければ null）
   const [pageW, setPageW] = useState(0);      // 横にめくる1ページの幅（onLayout で測る）
   const pager = useRef(null);                 // 横にめくる ScrollView（タブを押したときに動かすため）
+  const goingTo = useRef(null);               // タブを押して、めくっている最中の行き先（指でめくっているときは null）
   const stripRef = useRef(null);              // デッキの中身の ScrollView（スクロールバーを一瞬見せるため）
   const stripRows = useRef(0);                // デッキの中身が今何段か
   const { width } = useWindowDimensions();
@@ -108,7 +109,9 @@ export default function Deck() {
   // タブを押したとき：そのページまで横にめくる
   function goTab(kind) {
     setTab(kind);
-    if (pager.current && pageW) pager.current.scrollTo({ x: kind === 'cmd' ? pageW : 0, animated: true });
+    if (kind === tab || !pager.current || !pageW) return;
+    goingTo.current = kind;   // 着くまでは、下の onPagerScroll にタブを変えさせない
+    pager.current.scrollTo({ x: kind === 'cmd' ? pageW : 0, animated: true });
   }
 
   // 指でめくっている途中も、半分を越えたらタブの下線を切り替える
@@ -116,6 +119,11 @@ export default function Deck() {
     if (!pageW) return;
     const i = Math.round(e.nativeEvent.contentOffset.x / pageW);   // 0 = 駒、1 = 指令
     const kind = i === 1 ? 'cmd' : 'piece';
+    // タブを押して動いている最中は、途中の位置でタブを変えない（変えると、下線が行ったり戻ったりして見える）
+    if (goingTo.current) {
+      if (kind === goingTo.current && Math.abs(e.nativeEvent.contentOffset.x - i * pageW) < 1) goingTo.current = null;   // 着いた
+      return;
+    }
     if (kind !== tab) setTab(kind);
   }
 
@@ -188,7 +196,9 @@ export default function Deck() {
           // decelerationRate="fast" … 指を離したら、すっと次のページに止まる
           <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
             bounces={false} overScrollMode="never" directionalLockEnabled decelerationRate="fast"
-            onScroll={onPagerScroll} scrollEventThrottle={16}>
+            onScroll={onPagerScroll} scrollEventThrottle={16}
+            onScrollBeginDrag={() => { goingTo.current = null; }}   // 途中で指でさわったら、指の動きに任せる
+            onMomentumScrollEnd={() => { goingTo.current = null; }}>
             {[['piece', PIECE_KEYS], ['cmd', CMD_KEYS]].map(([kind, keys]) => (
               <ScrollView key={kind} style={{ width: pageW }} contentContainerStyle={styles.gridContent}>
                 <View style={styles.grid}>
