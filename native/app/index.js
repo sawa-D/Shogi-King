@@ -96,7 +96,7 @@ export default function Title() {
       {/* メニュー。壱・弐・参…は、昔の書類で使う数字（漢数字の大字） */}
       <View style={styles.nav}>
         <Row num="壱" big label="ランダムマッチ" desc="見知らぬ相手と腕くらべ" onPress={() => router.push('/random')} />
-        <Row num="弐" label="ルームコードで対戦" onPress={() => router.push('/online')} />
+        <Row num="弐" label="ルームマッチ" desc="ルームコードで友だちと対戦" onPress={() => router.push('/online')} />
         <View style={[styles.row, styles.rowMid]}>
           <Text style={styles.num}>参</Text>
           <Text style={[styles.label, styles.flex1]}>CPUと対戦</Text>
