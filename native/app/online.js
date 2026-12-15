@@ -9,6 +9,7 @@ import OnlineMatch from '../src/OnlineMatch';
 import Button from '../src/Button';
 import { useOnline } from '../src/useOnline';
 import { loadName } from '../src/online';
+import { loadAccount } from '../src/account';
 import { colors, MINCHO } from '../src/colors';
 
 export default function Online() {
@@ -44,7 +45,11 @@ function Menu({ online }) {
   const [msg, setMsg] = useState('');
 
   // 前に使った名前を入れておく
-  useEffect(() => { loadName().then(n => setName(n)); }, []);
+  // 名前の欄に最初から入れておく名前：
+  //   ランダムマッチでニックネームを登録していれば、それを使う。なければ、前にルーム対戦で使った名前
+  useEffect(() => {
+    Promise.all([loadAccount(), loadName()]).then(([acc, last]) => setName((acc && acc.name) || last || ''));
+  }, []);
 
   const message = msg || online.menuMessage;
 
