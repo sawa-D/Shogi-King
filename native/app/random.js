@@ -9,13 +9,21 @@ import Button from '../src/Button';
 import Header from '../src/Header';
 import { useOnline } from '../src/useOnline';
 import { useNow } from '../src/Clock';
-import { loadAccount, registerAccount, forgetAccount } from '../src/account';
+import { loadAccount, registerAccount, forgetAccount, fetchRanking } from '../src/account';
+import NameCard from '../src/NameCard';
 import { loadName } from '../src/online';
 import { colors, MINCHO } from '../src/colors';
 
 export default function RandomMatch() {
   const online = useOnline();
   const [account, setAccount] = useState(undefined);   // undefined … 読み込み中、null … まだ登録していない
+  const [rating, setRating] = useState(null);          // 名札に出す今のレート（読み込むまでは null）
+
+  // さがし始めるたびに、今のレートをサーバーに聞き直す（対局のあと、レートが変わっているため）
+  useEffect(() => {
+    if (!account || online.phase !== 'searching') return;
+    fetchRanking(account.token).then(res => { if (res && res.me) setRating(res.me.rating); }).catch(() => {});
+  }, [account, online.phase]);
 
   // 画面を開いたら、保存してあるアカウントを読む。登録済みなら、すぐにさがし始める
   useEffect(() => {
@@ -38,16 +46,17 @@ export default function RandomMatch() {
     return <OnlineMatch online={online} resultExtra={<Result online={online} onAgain={() => online.findMatch(account)} />} />;
   }
   if (online.phase === 'searching' || online.phase === 'joining' || online.phase === 'waiting') {
-    return <Searching online={online} />;
+    return <Searching online={online} account={account} rating={rating} />;
   }
   // さがすのをやめた・エラーになった
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.headWrap}><Header title="ランダムマッチ" /></View>
+      <View style={styles.headWrap}>
+        <Header title="ランダムマッチ" />
+        <NameCard name={account.name} rating={rating} style={styles.nameCard} />
+      </View>
       <View style={styles.center}>
         <WaitMark char="待" spinning={false} />
-        {/* ニックネームは明朝体のフォントにない文字もあるので、ふつうの文字で出す */}
-        <Text style={styles.waitName}>{account.name} さん</Text>
         {!!online.menuMessage && <Text style={styles.warn}>{online.menuMessage}</Text>}
         <Button label="相手をさがす" style={styles.waitButton} onPress={() => online.findMatch(account)} />
       </View>
@@ -101,15 +110,22 @@ function Register({ onDone, message }) {
 }
 
 // ---------- 相手をさがしている ----------
-function Searching({ online }) {
+function Searching({ online, account, rating }) {
   const now = useNow(0, true);   // 待った秒数を出すため、0.25秒ごとに描き直す
   const sec = Math.max(0, Math.floor((now - online.searchStart) / 1000));
   const searching = online.phase === 'searching';
+  // やめる：さがすのをやめて、ホームに戻る
+  function quit() {
+    if (searching) online.cancelSearch();
+    router.back();
+  }
   return (
     <SafeAreaView style={styles.screen}>
       {/* 左上の戻る：さがすのをやめてからタイトルへ */}
       <View style={styles.headWrap}>
-        <Header title="ランダムマッチ" onBack={() => { if (searching) online.cancelSearch(); router.back(); }} />
+        <Header title="ランダムマッチ" onBack={quit} />
+        {/* 自分の名札（ニックネームと今のレート） */}
+        <NameCard name={account.name} rating={rating} style={styles.nameCard} />
       </View>
       <View style={styles.center}>
         {/* さがしている間は「待」のまわりの朱の線が回る。見つかったら「対」になり、輪が朱で閉じる */}
@@ -117,7 +133,7 @@ function Searching({ online }) {
         <Text style={styles.waitTitle}>{searching ? '対戦相手をさがしています' : '相手が見つかりました'}</Text>
         <Text style={styles.sub}>{sec}秒</Text>
         {searching
-          ? <Button label="やめる" sub style={styles.waitButton} onPress={online.cancelSearch} />
+          ? <Button label="やめる" sub style={styles.waitButton} onPress={quit} />
           : <View style={styles.waitButtonSpace} />}
       </View>
     </SafeAreaView>
@@ -174,6 +190,7 @@ function Result({ online, onAgain }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   headWrap: { paddingHorizontal: 20 },
+  nameCard: { marginTop: 16 },
   // さがしている画面
   outer: {
     width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: colors.ink,
@@ -189,7 +206,6 @@ const styles = StyleSheet.create({
   waitChar: { fontFamily: MINCHO, fontSize: 44, color: colors.ink },
   waitCharFound: { color: colors.accent },
   waitTitle: { fontFamily: MINCHO, fontSize: 20, letterSpacing: 2, color: colors.ink, textAlign: 'center' },
-  waitName: { fontSize: 18, fontWeight: 'bold', color: colors.ink, textAlign: 'center' },
   waitButton: { minWidth: 160, marginTop: 10 },
   waitButtonSpace: { height: 58 },   // ボタンが消えても、上の文字の位置が動かないように
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },

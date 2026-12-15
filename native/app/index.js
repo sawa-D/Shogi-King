@@ -10,6 +10,7 @@ import { hasUnreadNews, hasNewsDot, APP_VERSION } from '../src/news';
 import SoundButton from '../src/SoundButton';
 import { Icon, IconButton } from '../src/Icon';
 import Button from '../src/Button';
+import NameCard from '../src/NameCard';
 import { colors, MINCHO } from '../src/colors';
 
 export default function Title() {
@@ -69,29 +70,7 @@ export default function Title() {
       </View>
 
       {/* 名札：ニックネームと今のレート。未登録のときは、登録の案内を出す */}
-      <Pressable style={styles.card} onPress={() => router.push(account ? '/ranking' : '/random')}
-        accessibilityRole="button" accessibilityLabel={account ? `${account.name}、レート ${rating ?? '読み込み中'}` : 'ニックネームを登録する'}>
-        {account ? (
-          <>
-            <View style={styles.cardLeft}>
-              <Text style={styles.cardLabel}>棋士名</Text>
-              <Text style={styles.cardName} numberOfLines={1}>{account.name}</Text>
-            </View>
-            <View style={styles.cardRight}>
-              <Text style={styles.cardLabel}>レート</Text>
-              <Text style={styles.cardRating}>{rating ?? '—'}</Text>
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={styles.cardLeft}>
-              <Text style={styles.cardLabel}>棋士名</Text>
-              <Text style={styles.cardEmpty}>ランダムマッチで名前を登録すると、レートが付きます</Text>
-            </View>
-            <Icon name="next" size={18} color={colors.muted} width={2} />
-          </>
-        )}
-      </Pressable>
+      <NameCard name={account && account.name} rating={rating} onPress={() => router.push(account ? '/ranking' : '/random')} />
 
       {/* メニュー。壱・弐・参…は、昔の書類で使う数字（漢数字の大字） */}
       <View style={styles.nav}>
@@ -169,18 +148,6 @@ const styles = StyleSheet.create({
   taglineWrap: { paddingTop: 12 },   // 副題は、題字の上の端にそろえる
   tagline: { fontFamily: MINCHO, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: 'center' },
 
-  // 名札
-  card: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-    minHeight: 64, paddingVertical: 10, paddingHorizontal: 16,
-    borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.panel,
-  },
-  cardLeft: { flex: 1, minWidth: 0, gap: 2 },
-  cardRight: { alignItems: 'flex-end', gap: 2 },
-  cardLabel: { fontSize: 11, letterSpacing: 2, color: colors.muted },
-  cardName: { fontSize: 18, fontWeight: 'bold', color: colors.ink },
-  cardRating: { fontFamily: MINCHO, fontSize: 26, lineHeight: 30, color: colors.accent },
-  cardEmpty: { fontSize: 13, color: colors.ink },
 
   // メニュー
   nav: { marginTop: 16, borderTopWidth: 1, borderTopColor: colors.ink },
