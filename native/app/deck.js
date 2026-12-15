@@ -182,9 +182,13 @@ export default function Deck() {
           その中の各ページは、縦にスクロールする ScrollView（種類が増えても下に続けられる） */}
       <View style={styles.pagerWrap} onLayout={e => setPageW(e.nativeEvent.layout.width)}>
         {pageW > 0 && (
+          // bounces={false} … 端まで行ったとき、行き過ぎて跳ね返る動き（iPhone）をしない
+          // overScrollMode="never" … Android の、端で光る・伸びる動きもしない
+          // directionalLockEnabled … 縦にスクロールしているときは、横にめくれないようにする
+          // decelerationRate="fast" … 指を離したら、すっと次のページに止まる
           <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-            onScroll={onPagerScroll} scrollEventThrottle={16}
-            contentOffset={{ x: tab === 'cmd' ? pageW : 0, y: 0 }}>
+            bounces={false} overScrollMode="never" directionalLockEnabled decelerationRate="fast"
+            onScroll={onPagerScroll} scrollEventThrottle={16}>
             {[['piece', PIECE_KEYS], ['cmd', CMD_KEYS]].map(([kind, keys]) => (
               <ScrollView key={kind} style={{ width: pageW }} contentContainerStyle={styles.gridContent}>
                 <View style={styles.grid}>
