@@ -7,7 +7,7 @@ import Button from '../src/Button';
 import { Engine, CARDS, CONFIG } from '../src/game';
 import { loadMyDeck, saveMyDeck } from '../src/storage';
 import { confirmDialog } from '../src/confirm';
-import { colors } from '../src/colors';
+import { colors, MINCHO } from '../src/colors';
 
 // デッキに入れられるカード（龍などの「トークン」は除く）
 const KEYS = Object.keys(CARDS).filter(k => !CARDS[k].token);
@@ -124,14 +124,14 @@ function CardRow({ k, n, canAdd, onChange }) {
   const d = CARDS[k];
   const limit = Engine.cardLimit(k);
   const plusOk = n < limit && canAdd;
-  // 激化に関係するカードは、マナの数字の色を変える（赤＝自分が激化中だけ、緑＝相手が激化中だけ）
-  const costColor = d.requires === 'self' ? '#ff6b5b' : d.requires === 'opp' ? '#5fd08f' : colors.accent;
+  // 激化に関係するカードは、マナの丸の色を変える（朱＝自分が激化中だけ、緑＝相手が激化中だけ、ふつうは墨）
+  const costColor = d.requires === 'self' ? colors.red : d.requires === 'opp' ? colors.green : colors.ink;
 
   return (
     <View style={[styles.row, n > 0 && styles.rowIn]}>
       <View style={[styles.kanji, d.kind === 'cmd' && styles.kanjiCmd]}>
-        <Text style={styles.kanjiText}>{d.short}</Text>
-        <Text style={[styles.cost, { color: costColor }]}>{d.cost}</Text>
+        <Text style={[styles.kanjiText, d.kind === 'cmd' && styles.kanjiTextCmd]}>{d.short}</Text>
+        <View style={[styles.cost, { backgroundColor: costColor }]}><Text style={styles.costText}>{d.cost}</Text></View>
       </View>
       <View style={styles.info}>
         <Text style={styles.cardName}>{d.name}</Text>
@@ -175,52 +175,59 @@ const styles = StyleSheet.create({
     minWidth: 0,          // 残りの幅に収まるまで縮めてよい
     color: colors.text,
     backgroundColor: colors.panel,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.ink,
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 16,
   },
   countBox: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 0 },  // 縮まないようにする
-  count: { fontSize: 22, fontWeight: 'bold' },
+  count: { fontSize: 26, fontFamily: MINCHO },
   countMax: { fontSize: 13, color: colors.muted },
-  ok: { color: '#5fd08f' },
-  ng: { color: '#ff6b5b' },
+  ok: { color: colors.ink },
+  ng: { color: colors.red },
   split: { color: colors.muted, fontSize: 13, paddingHorizontal: 14, marginTop: 6 },
   msg: { color: colors.text, fontSize: 13, paddingHorizontal: 14, marginTop: 4, marginBottom: 6 },
   list: { flex: 1 },
-  listContent: { paddingHorizontal: 12, paddingBottom: 16, gap: 6 },
-  h: { color: colors.accent, fontSize: 15, fontWeight: 'bold', marginTop: 8 },
+  listContent: { paddingHorizontal: 12, paddingBottom: 16 },
+  h: { color: colors.ink, fontFamily: MINCHO, fontSize: 17, letterSpacing: 2, marginTop: 14, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.ink },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.panel,
-    borderRadius: 8,
-    padding: 8,
-    opacity: 0.65,          // 入っていないカードは少し暗く
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.rule,
+    opacity: 0.55,          // 入っていないカードは少し薄く
   },
   rowIn: { opacity: 1 },
   kanji: {
-    width: 40, height: 48, borderRadius: 5,
-    backgroundColor: '#5b3d22',
+    width: 40, height: 46,
+    backgroundColor: colors.panel,
+    borderWidth: 1, borderColor: colors.ink,
     alignItems: 'center', justifyContent: 'center',
   },
-  kanjiCmd: { backgroundColor: '#2f3e5c' },
-  kanjiText: { color: colors.text, fontSize: 20, fontWeight: 'bold' },
-  cost: { position: 'absolute', top: 1, left: 3, fontSize: 11, fontWeight: 'bold' },
+  kanjiCmd: { backgroundColor: colors.panelDark },
+  kanjiText: { color: colors.text, fontSize: 22, fontFamily: MINCHO },
+  kanjiTextCmd: { color: colors.red },
+  cost: {
+    position: 'absolute', top: -8, left: -8, width: 18, height: 18, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  costText: { color: colors.onAccent, fontSize: 11, fontWeight: 'bold' },
   info: { flex: 1, gap: 2 },
   cardName: { color: colors.text, fontWeight: 'bold', fontSize: 14 },
   desc: { color: colors.muted, fontSize: 11, lineHeight: 15 },
   limit: { color: colors.muted, fontSize: 10 },
   ctrl: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   round: {
-    width: 30, height: 30, borderRadius: 15,
-    backgroundColor: colors.bg,
-    borderWidth: 1, borderColor: colors.muted,
+    width: 36, height: 36,
+    borderWidth: 1, borderColor: colors.ink,
     alignItems: 'center', justifyContent: 'center',
   },
   roundText: { color: colors.text, fontSize: 18, fontWeight: 'bold', lineHeight: 20 },
-  n: { color: colors.text, fontSize: 18, fontWeight: 'bold', minWidth: 18, textAlign: 'center' },
+  n: { color: colors.text, fontSize: 20, fontFamily: MINCHO, minWidth: 20, textAlign: 'center' },
   disabled: { opacity: 0.3 },
   foot: {
     flexDirection: 'row',
@@ -231,7 +238,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 8,
     borderTopWidth: 1,
-    borderTopColor: colors.panel,
+    borderTopColor: colors.ink,
   },
   saveWrap: { flex: 1 },
 });

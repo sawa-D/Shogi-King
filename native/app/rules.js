@@ -2,7 +2,7 @@
 // カードの説明は config.js（CARDS）から作るので、カードを変えるとここも自動で変わる
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { CARDS, CONFIG, ROWS, COLS } from '../src/game';
-import { colors } from '../src/colors';
+import { colors, MINCHO } from '../src/colors';
 
 const pieceCards = Object.values(CARDS).filter(d => d.kind === 'piece' && !d.token);
 const commandCards = Object.values(CARDS).filter(d => d.kind === 'cmd');
@@ -83,10 +83,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   h: {
-    color: colors.accent,
-    fontSize: 17,
-    fontWeight: 'bold',
-    marginBottom: 2,
+    color: colors.ink,
+    fontFamily: MINCHO,
+    fontSize: 18,
+    letterSpacing: 1,
+    marginBottom: 4,
+    paddingBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.ink,
   },
   li: {
     color: colors.text,

@@ -1,16 +1,28 @@
-// 色の一覧（Web 版の css/style.css と同じ色）
+// 色の一覧（デザイン「墨と朱」）
+// 生成り色（きなりいろ）の紙に、墨の黒と朱色（しゅいろ）の赤だけで描くのが基本。
+// 学習ポイント：色を1か所にまとめておくと、ここを変えるだけでアプリ全体の見た目が変わる
 export const colors = {
-  bg: '#1d1410',
-  panel: '#2b1e17',
-  text: '#f5e9d6',
-  muted: '#b9a48a',
-  board: '#d8a75c',
-  line: '#6b4421',
-  jinMine: '#7a4c25',
-  jinEnemy: '#5d3a1c',
-  piece: '#f4dcaa',
-  pieceEnemy: '#e6c08a',
-  pieceText: '#1b1209',
-  accent: '#e9b949',
-  red: '#d9534f',
+  bg: '#f2ebdd',        // 背景：生成りの紙
+  panel: '#f7f1e3',     // 少し明るい紙（名札・カード・バーなど）
+  panelDark: '#efe4cc', // 少し暗い紙（指令カード・相手の駒など）
+  text: '#1b1712',      // 文字：墨
+  ink: '#1b1712',       // 線・枠・選んだもの：墨
+  muted: '#6b5f50',     // 薄い文字：灰色がかった茶
+  rule: '#cfc3ad',      // 薄い区切り線
+  accent: '#c8361d',    // 目立たせたいもの：朱
+  red: '#c8361d',       // 朱（成った駒の文字・警告も朱）
+  onAccent: '#f2ebdd',  // 朱や墨の上に置く文字
+  ai: '#2f4a6d',        // 藍色：防人の守り
+  ochre: '#c98a1e',     // 黄土色：砲兵の撃ち出し
+  green: '#3f7d4e',     // 緑：レートが上がった・デッキ枚数ちょうど
+  board: '#f7f1e3',     // 盤のマス
+  jinMine: '#e4d6ba',   // 自分の陣（いちばん下の段）
+  jinEnemy: '#e8dcc3',  // 相手の陣（いちばん上の段）
+  line: '#1b1712',      // 盤の線
+  piece: '#fbf5e8',     // 自分の駒
+  pieceEnemy: '#efe4cc',// 相手の駒
+  pieceText: '#1b1712', // 駒の文字
 };
+
+// 明朝体（見出し・駒・数字に使う）。app/_layout.js で読み込む
+export const MINCHO = 'Mincho';

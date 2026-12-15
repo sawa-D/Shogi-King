@@ -24,7 +24,7 @@ import { ClockText } from './Clock';
 import { Engine } from './game';
 import { isSoundOn, setSoundOn } from './sound';
 import { resultReason } from './describe';
-import { colors } from './colors';
+import { colors, MINCHO } from './colors';
 
 export default function MatchView({ state, me, names, ratings, input, events, clockOffset = 0, notice, busy, waitingText, onTitle, onResign, resultExtra }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -32,7 +32,7 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
   const small = height < 720;   // 画面の高さが小さい端末（iPhone SE など）
   const tiny = height < 600;    // とても小さい（iPhone SE を Safari で開いたときなど）：ログ1行・説明2行・すきま狭め
   const logLines = tiny ? 1 : small ? 2 : 4;
-  const promptH = tiny ? 40 : PROMPT_H;
+  const promptH = tiny ? 44 : PROMPT_H;
   const gapY = tiny ? 3 : GAP_Y;
 
   // 盤面に使える高さ：画面の高さから、盤面以外の部品（高さは固定）のぶんを引いた残り
@@ -116,8 +116,13 @@ export default function MatchView({ state, me, names, ratings, input, events, cl
       {state.over ? (
         // 対局後：結果
         <View style={styles.result}>
-          <Text style={styles.resultTitle}>{state.winner === me ? '勝利！' : '敗北…'}</Text>
-          <Text style={styles.resultReason}>{resultReason(state.reason, state.winner === me)}</Text>
+          {/* 勝ち負けは、朱の判子のような四角に1文字で出す */}
+          <View style={styles.resultRow}>
+            <View style={[styles.seal, state.winner !== me && styles.sealLose]}>
+              <Text style={[styles.sealText, state.winner !== me && styles.sealTextLose]}>{state.winner === me ? '勝' : '負'}</Text>
+            </View>
+            <Text style={styles.resultReason}>{resultReason(state.reason, state.winner === me)}</Text>
+          </View>
           {resultExtra}
         </View>
       ) : (
@@ -159,13 +164,18 @@ function PlayerBar({ name, rating, player, active, clock }) {
   return (
     <View style={[styles.bar, active && styles.barActive]}>
       <View style={styles.barLeft}>
-        <Text style={styles.barName} numberOfLines={1}>{name}{player.gekika ? '（激化）' : ''}</Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.barName} numberOfLines={1}>{name}</Text>
+          {player.gekika && <Text style={styles.gekika}>激化</Text>}
+        </View>
         {rating != null && <Text style={styles.barRating}>レート {rating}</Text>}
       </View>
-      <Text style={styles.mana}>
-        {'◆'.repeat(player.mana)}
-        <Text style={styles.manaOff}>{'◇'.repeat(Math.max(0, player.maxMana - player.mana))}</Text>
-      </Text>
+      {/* マナ：使えるぶんは朱の菱形、使ったぶんは枠だけの菱形（全部で「上限」の数だけ並ぶ） */}
+      <View style={styles.mana} accessible accessibilityLabel={`マナ ${player.mana} / ${player.maxMana}`}>
+        {Array.from({ length: Math.max(player.maxMana, player.mana) }, (_, i) => (
+          <View key={i} style={[styles.manaDot, i < player.mana ? styles.manaOn : styles.manaOff]} />
+        ))}
+      </View>
       <View style={styles.barRight}>
         {clock}
         <Text style={styles.barInfo}>手札{hand}・山札{deck}</Text>
@@ -184,6 +194,7 @@ function Menu({ visible, over, onClose, onTitle, onResign }) {
       <View style={styles.menuBack}>
         <View style={styles.menu}>
           <Text style={styles.menuTitle}>メニュー</Text>
+          <View style={styles.menuRule} />
           {!over && <Button label="対局に戻る" onPress={onClose} />}
           <Button label="ルール" sub onPress={() => { onClose(); router.push('/rules'); }} />
           <Button label={`BGM・効果音：${soundOn ? 'ON' : 'OFF'}`} sub onPress={() => { setSoundOn(!soundOn); setOn(!soundOn); }} />
@@ -197,7 +208,7 @@ function Menu({ visible, over, onClose, onTitle, onResign }) {
 
 // 盤面以外の部品の高さ（固定）
 const BAR_H = 50;        // プレイヤーのバー
-const PROMPT_H = 56;     // 説明の欄（3行ぶん）
+const PROMPT_H = 64;     // 説明の欄（3行ぶん、またはボタン＋1行）
 const GAP_Y = 6;         // 部品と部品のすきま
 
 const styles = StyleSheet.create({
@@ -215,20 +226,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between', // 左・真ん中・右に散らす
     backgroundColor: colors.panel,
-    borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderWidth: 2,
-    borderColor: 'transparent',
+    borderLeftWidth: 3,
+    borderLeftColor: 'transparent',
   },
   barActive: {
-    borderColor: colors.accent,   // 手番の人のバーを金色のふちで目立たせる
+    borderLeftColor: colors.accent,   // 手番の人のバーは、左に朱の線を引いて目立たせる
   },
   barLeft: { flexShrink: 1 },
-  barName: { color: colors.text, fontWeight: 'bold', fontSize: 13 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  barName: { color: colors.text, fontWeight: 'bold', fontSize: 14, flexShrink: 1 },
+  gekika: { color: colors.red, borderWidth: 1, borderColor: colors.red, fontSize: 10, fontWeight: 'bold', paddingHorizontal: 4 },
   barRating: { color: colors.muted, fontSize: 11 },
-  mana: { color: '#7fc8ff', fontSize: 15, letterSpacing: 1 },
-  manaOff: { color: '#4a5a66' },
+  mana: { flexDirection: 'row', gap: 5, paddingHorizontal: 6 },
+  manaDot: { width: 8, height: 8, transform: [{ rotate: '45deg' }] },
+  manaOn: { backgroundColor: colors.red },
+  manaOff: { borderWidth: 1, borderColor: colors.muted },
   barRight: { alignItems: 'flex-end' },
   barInfo: { color: colors.muted, fontSize: 11 },
   prompt: {
@@ -240,7 +254,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   promptText: { color: colors.muted, fontSize: 13, textAlign: 'center' },
-  warn: { color: '#ff8a80', fontWeight: 'bold' },
+  warn: { color: colors.red, fontWeight: 'bold' },
   row: { flexDirection: 'row', gap: 8 },
   spacer: { flex: 1, minHeight: 0 },
   bottom: { width: '100%', flexDirection: 'row', gap: 8 },
@@ -248,15 +262,23 @@ const styles = StyleSheet.create({
   actionButton: { minWidth: 96 },
   flex1: { flex: 1 },
   flex2: { flex: 2 },
-  result: { width: '100%', alignItems: 'center', gap: 8, paddingVertical: 8 },
-  resultTitle: { color: colors.accent, fontSize: 32, fontWeight: 'bold' },
-  resultReason: { color: colors.text, fontSize: 14 },
+  result: { width: '100%', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  seal: {
+    width: 52, height: 52, borderWidth: 3, borderColor: colors.red, borderRadius: 6,
+    alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }],
+  },
+  sealLose: { borderColor: colors.ink },
+  sealText: { fontFamily: MINCHO, fontSize: 30, color: colors.red },
+  sealTextLose: { color: colors.ink },
+  resultReason: { color: colors.text, fontSize: 14, flexShrink: 1 },
   menuBack: {
     flex: 1,
-    backgroundColor: 'rgba(10,6,4,0.92)',
+    backgroundColor: 'rgba(27,23,18,0.82)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menu: { width: 260, gap: 10 },
-  menuTitle: { color: colors.text, fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 6 },
+  menu: { width: 290, gap: 10, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.ink, paddingVertical: 22, paddingHorizontal: 20 },
+  menuTitle: { color: colors.text, fontFamily: MINCHO, fontSize: 22, letterSpacing: 2, textAlign: 'center' },
+  menuRule: { height: 1, backgroundColor: colors.ink, marginBottom: 6 },
 });

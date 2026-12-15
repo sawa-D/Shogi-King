@@ -6,7 +6,7 @@
 //   onCardPress  … カードがタップされたときに呼ぶ関数
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { CARDS } from './game';
-import { colors } from './colors';
+import { colors, MINCHO } from './colors';
 
 export default function Hand({ cards, usable, selectedId, onCardPress }) {
   // 画面の高さが小さい端末（iPhone SE など）では、カードを小さくして説明文を省く（Web 版と同じ）
@@ -22,8 +22,8 @@ export default function Hand({ cards, usable, selectedId, onCardPress }) {
       style={[styles.scroll, { height: handHeight(small) }]} contentContainerStyle={styles.hand}>
       {cards.map(card => {
         const d = CARDS[card.key];
-        // 激化に関係するカードは、マナの色を変える（赤＝自分が激化中だけ、緑＝相手が激化中だけ）
-        const costColor = d.requires === 'self' ? '#c8241b' : d.requires === 'opp' ? '#2e8b57' : '#2f7fc1';
+        // 激化に関係するカードは、マナの色を変える（朱＝自分が激化中だけ、緑＝相手が激化中だけ、ふつうは墨）
+        const costColor = d.requires === 'self' ? colors.red : d.requires === 'opp' ? colors.green : colors.ink;
         const tag = (d.kind === 'piece' ? '駒' : '指令') + (d.requires === 'self' ? '・激化中' : d.requires === 'opp' ? '・相手激化中' : '');
         return (
           <Pressable
@@ -40,7 +40,7 @@ export default function Hand({ cards, usable, selectedId, onCardPress }) {
             <View style={[styles.cost, { backgroundColor: costColor }]}>
               <Text style={styles.costText}>{d.cost}</Text>
             </View>
-            <Text style={styles.kanji}>{d.short}</Text>
+            <Text style={[styles.kanji, d.kind === 'cmd' && styles.kanjiCmd]}>{d.short}</Text>
             <Text style={styles.name}>{d.name}</Text>
             <Text style={styles.tag}>{tag}</Text>
             {!small && <Text style={styles.desc} numberOfLines={3}>{d.desc}</Text>}
@@ -70,10 +70,10 @@ const styles = StyleSheet.create({
   card: {
     width: 86,
     height: CARD_H,
-    borderRadius: 9,
     padding: 6,
     gap: 3,
-    borderWidth: 2,
+    borderWidth: 1,
+    borderColor: colors.ink,
     overflow: 'hidden',
   },
   cardSmall: {
@@ -81,18 +81,18 @@ const styles = StyleSheet.create({
     height: CARD_H_SMALL,
   },
   pieceCard: {
-    backgroundColor: '#4a3220',   // 駒カード：茶色
-    borderColor: '#5a4030',
+    backgroundColor: colors.panel,      // 駒カード：明るい紙
   },
   cmdCard: {
-    backgroundColor: '#24344d',   // 指令カード：紺色
-    borderColor: '#3d5577',
+    backgroundColor: colors.panelDark,  // 指令カード：少し暗い紙（漢字は朱）
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   selected: {
     borderColor: colors.accent,
+    borderWidth: 3,
+    padding: 4,                      // 枠が太くなったぶん、中身がずれないように
     transform: [{ translateY: -6 }], // 少し持ち上げる
   },
   cost: {
@@ -101,14 +101,14 @@ const styles = StyleSheet.create({
     right: -1,
     width: 22,
     height: 22,
-    borderBottomLeftRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  costText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
-  kanji: { color: colors.text, fontSize: 26, fontWeight: 'bold', lineHeight: 30, marginTop: 2 },
+  costText: { color: colors.onAccent, fontFamily: MINCHO, fontSize: 13 },
+  kanji: { color: colors.text, fontFamily: MINCHO, fontSize: 26, lineHeight: 30, marginTop: 2 },
+  kanjiCmd: { color: colors.red },
   name: { color: colors.text, fontSize: 12, fontWeight: 'bold' },
   tag: { color: colors.muted, fontSize: 9 },
-  desc: { color: '#d6c6b0', fontSize: 10, lineHeight: 13 },
+  desc: { color: colors.muted, fontSize: 10, lineHeight: 13 },
   empty: { color: colors.muted, fontSize: 12, paddingVertical: 20 },
 });

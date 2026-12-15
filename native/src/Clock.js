@@ -45,10 +45,10 @@ export function ClockText({ state, p, offset = 0 }) {
 }
 
 const styles = StyleSheet.create({
-  clock: { fontSize: 13, fontVariant: ['tabular-nums'] },   // 数字の幅をそろえて、表示がガタガタしないように
+  clock: { fontSize: 15, fontVariant: ['tabular-nums'] },   // 数字の幅をそろえて、表示がガタガタしないように
   grace: { color: colors.accent, fontWeight: 'bold' },
-  graceOut: { color: '#ff6b5b', fontWeight: 'bold' },
-  bank: { color: colors.muted },
-  bankTicking: { color: '#ff6b5b', fontWeight: 'bold' },
-  low: { color: '#ff6b5b' },
+  graceOut: { color: colors.red, fontWeight: 'bold' },
+  bank: { color: colors.ink, fontWeight: 'bold' },
+  bankTicking: { color: colors.red, fontWeight: 'bold' },
+  low: { color: colors.red },
 });

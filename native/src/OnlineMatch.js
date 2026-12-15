@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import MatchView from './MatchView';
 import { useNow } from './Clock';
 import { confirmDialog } from './confirm';
+import { colors } from './colors';
 
 export default function OnlineMatch({ online, resultExtra }) {
   const { view: state, me, room } = online;
@@ -58,5 +59,5 @@ function NetNotice({ online }) {
 }
 
 const styles = StyleSheet.create({
-  notice: { color: '#ff8a80', fontSize: 12, textAlign: 'center' },
+  notice: { color: colors.red, fontSize: 12, textAlign: 'center' },
 });

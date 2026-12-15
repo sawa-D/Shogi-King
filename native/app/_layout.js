@@ -15,7 +15,8 @@ import { View, Platform, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { colors } from '../src/colors';
+import * as Font from 'expo-font';
+import { colors, MINCHO } from '../src/colors';
 import { initSound } from '../src/sound';
 import { initNews } from '../src/news';
 
@@ -25,7 +26,9 @@ export default function Layout() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     // Promise.all … 2つを同時に進めて、両方終わるのを待つ。finally … 失敗しても画面は出す
-    Promise.all([initSound(), initNews()]).finally(() => setReady(true));
+    //   明朝体のフォント（見出し・駒の文字用）もここで読み込む
+    Promise.all([initSound(), initNews(), Font.loadAsync({ [MINCHO]: require('../assets/fonts/mincho.ttf') })])
+      .finally(() => setReady(true));
   }, []);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
@@ -36,13 +39,15 @@ export default function Layout() {
     // もう1つ置くと、内側の画面は「端からの余白は 0」として扱うので、余白が二重にならない
     <View style={styles.outer}>
       <SafeAreaProvider style={styles.inner}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,                          // 上の見出しバーは、ふつうは出さない
           contentStyle: { backgroundColor: colors.bg },
-          headerStyle: { backgroundColor: colors.panel },
+          headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
+          headerShadowVisible: false,
+          headerTitleStyle: { fontFamily: MINCHO, fontSize: 20 },
         }}
       >
         {/* 対局画面は、指で右にスワイプして戻れないようにする（うっかり対局を抜けないため） */}
@@ -54,7 +59,7 @@ export default function Layout() {
         <Stack.Screen name="random" options={{ gestureEnabled: false }} />
         <Stack.Screen name="ranking" options={{ headerShown: true, title: 'ランキング', headerBackTitle: '戻る' }} />
         {/* お知らせは、下からせり上がる「モーダル」で出す（下に引っぱっても閉じられる） */}
-        <Stack.Screen name="news" options={{ presentation: 'modal', contentStyle: { backgroundColor: colors.panel } }} />
+        <Stack.Screen name="news" options={{ presentation: 'modal', contentStyle: { backgroundColor: colors.bg } }} />
         {/* ルール画面だけ、見出しバー（戻るボタン付き）を出す */}
         <Stack.Screen name="rules" options={{ headerShown: true, title: 'ルール', headerBackTitle: '戻る' }} />
       </Stack>

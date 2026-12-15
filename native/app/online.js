@@ -9,7 +9,7 @@ import OnlineMatch from '../src/OnlineMatch';
 import Button from '../src/Button';
 import { useOnline } from '../src/useOnline';
 import { loadName } from '../src/online';
-import { colors } from '../src/colors';
+import { colors, MINCHO } from '../src/colors';
 
 export default function Online() {
   const online = useOnline();
@@ -155,20 +155,20 @@ function Rematch({ online }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
-  title: { color: colors.accent, fontSize: 28, fontWeight: 'bold', marginBottom: 12 },
+  title: { color: colors.ink, fontSize: 28, fontFamily: MINCHO, letterSpacing: 2, marginBottom: 12 },
   h: { color: colors.text, fontSize: 20, fontWeight: 'bold' },
   sub: { color: colors.muted, fontSize: 14 },
   form: { width: 260, gap: 4 },
   label: { color: colors.muted, fontSize: 13 },
   input: {
-    color: colors.text, backgroundColor: colors.panel, borderRadius: 8,
+    color: colors.text, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.ink,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 17,
   },
   codeInput: { letterSpacing: 6, textAlign: 'center' },
   buttons: { width: 260, gap: 10 },
   or: { color: colors.muted, marginVertical: 8 },
-  warn: { color: '#ff6b5b', fontSize: 14, minHeight: 20, textAlign: 'center' },
-  roomCode: { color: colors.accent, fontSize: 48, fontWeight: 'bold', letterSpacing: 8, marginVertical: 8 },
+  warn: { color: colors.red, fontSize: 14, minHeight: 20, textAlign: 'center' },
+  roomCode: { color: colors.accent, fontSize: 48, fontFamily: MINCHO, letterSpacing: 8, marginVertical: 8 },
   hint: { color: colors.muted, fontSize: 12, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10 },
 });

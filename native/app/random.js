@@ -10,7 +10,7 @@ import { useOnline } from '../src/useOnline';
 import { useNow } from '../src/Clock';
 import { loadAccount, registerAccount, forgetAccount } from '../src/account';
 import { loadName } from '../src/online';
-import { colors } from '../src/colors';
+import { colors, MINCHO } from '../src/colors';
 
 export default function RandomMatch() {
   const online = useOnline();
@@ -137,18 +137,18 @@ function Result({ online, onAgain }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
-  title: { color: colors.accent, fontSize: 26, fontWeight: 'bold' },
+  title: { color: colors.ink, fontSize: 28, fontFamily: MINCHO, letterSpacing: 2 },
   h: { color: colors.text, fontSize: 18, fontWeight: 'bold' },
   sub: { color: colors.muted, fontSize: 14, textAlign: 'center' },
   input: {
-    width: 260, color: colors.text, backgroundColor: colors.panel, borderRadius: 8,
+    width: 260, color: colors.text, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.ink,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 17,
   },
   hint: { color: colors.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 },
   buttons: { width: 260, gap: 10, marginTop: 8 },
-  warn: { color: '#ff6b5b', fontSize: 14, minHeight: 20, textAlign: 'center' },
+  warn: { color: colors.red, fontSize: 14, minHeight: 20, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 10 },
   rating: { color: colors.text, fontSize: 16, fontWeight: 'bold' },
-  up: { color: '#5fd08f' },
-  down: { color: '#ff8a80' },
+  up: { color: colors.red },
+  down: { color: colors.ai },
 });

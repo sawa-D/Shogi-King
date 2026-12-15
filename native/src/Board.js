@@ -26,7 +26,7 @@ import { ROWS, COLS, Engine } from './game';
 import Piece, { GAP } from './Piece';
 import FxLayer, { cellXY } from './Fx';
 import Banner from './Banner';
-import { colors } from './colors';
+import { colors, MINCHO } from './colors';
 
 export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDone, shake, banner, onBannerDone, gekika, me = 0, maxHeight }) {
   // エンジンの (r, c) ⇔ 画面の (行, 列)。ひっくり返すときは、上下も左右も逆にする（同じ計算で行き来できる）
@@ -67,19 +67,19 @@ export default function Board({ state, sel, reapTargets, onCellPress, fx, onFxDo
   }, [gekika]);
 
   // マス (r,c) の目印（Web 版と同じ見た目）
-  //   dot     … 真ん中の点（行けるマス：緑、砲兵の撃ち出し先：オレンジ）
-  //   ring    … マスのふちの枠（取れる駒：赤、選んだ駒：白、直前に動いたマス：黄 など）
-  //   guarded … 防人に守られている駒（青い点線の枠）
+  //   dot     … 真ん中の点（行けるマス：朱、砲兵の撃ち出し先：黄土）
+  //   ring    … マスのふちの枠（取れる駒：朱、選んだ駒：墨 など）
+  //   last    … 直前に動いたマス（右上の小さな朱の菱形）
+  //   guarded … 防人に守られている駒（藍の点線の枠）
   const reaper = state.phase === 'reap' ? Engine.currentReaper(state) : null;   // 破壊する駒を選んでいる死神
   const targets = reapTargets.length ? reapTargets : sel ? sel.targets : [];
   const same = (p, r, c) => p && p.r === r && p.c === c;
 
   function marksOf(r, c) {
     const piece = state.board[r][c];
-    const m = { dot: null, ring: null, ringWidth: 3, guarded: !!piece && Engine.guarded(state.board, r, c) };
+    const m = { dot: null, ring: null, ringWidth: 3, last: isLastCell(r, c), guarded: !!piece && Engine.guarded(state.board, r, c) };
     const ring = (color, width = 3) => { m.ring = color; m.ringWidth = width; };
     // 弱いものから順に決めて、強いもので上書きする（Web 版の css と同じ優先順位）
-    if (isLastCell(r, c)) ring(MARK.last);
     if ((sel && sel.type === 'piece' && same(sel, r, c)) || (sel && sel.picks && sel.picks.some(p => same(p, r, c))) || same(reaper, r, c)) ring(MARK.selected);
     const t = targets.find(t => same(t, r, c));
     if (t && t.launch) { ring(MARK.launch, 4); if (!piece) m.dot = MARK.launch; }
@@ -166,15 +166,15 @@ function PlacedPiece({ piece, pos, size, enemy, locked }) {
   );
 }
 
-// 目印の色（Web 版の css と同じ）
+// 目印の色（デザイン「墨と朱」）
 const MARK = {
-  move: 'rgba(60,200,120,0.85)',     // 行けるマス・出せるマス：緑の点
-  capture: 'rgba(230,70,60,0.9)',    // 取れる駒・指令の対象：赤い枠
-  launch: 'rgba(255,140,30,0.95)',   // 砲兵の撃ち出し先：オレンジ
-  launchSrc: 'rgba(255,140,30,0.55)',// 撃ち出す歩兵：薄いオレンジの枠
-  selected: '#ffffff',               // 選んだ駒：白い枠
-  last: 'rgba(255,235,120,0.55)',    // 直前に動いたマス：黄色い枠
-  guard: 'rgba(90,170,255,0.85)',    // 防人に守られている駒：青い点線
+  move: 'rgba(200,54,29,0.8)',       // 行けるマス・出せるマス：朱の点
+  capture: colors.red,               // 取れる駒・指令の対象：朱の枠
+  launch: colors.ochre,              // 砲兵の撃ち出し先：黄土色
+  launchSrc: 'rgba(201,138,30,0.55)',// 撃ち出す歩兵：薄い黄土色の枠
+  selected: colors.ink,              // 選んだ駒：墨の枠
+  last: colors.red,                  // 直前に動いたマス：朱の小さな菱形
+  guard: colors.ai,                  // 防人に守られている駒：藍の点線
 };
 
 // 1マス分の部品（駒は描かない。駒は「駒の層」が描く）
@@ -193,7 +193,9 @@ function Cell({ pos, row, empty, size, marks, onPress }) {
       {marks.ring && <View style={[styles.fill, { borderWidth: marks.ringWidth, borderColor: marks.ring }]} />}
       {/* 真ん中の点 */}
       {marks.dot && <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: marks.dot }} />}
-      {/* 防人に守られている駒の、青い点線の枠 */}
+      {/* 直前に動いたマスの印（右上の小さな菱形＝45度回した正方形） */}
+      {marks.last && <View style={styles.last} />}
+      {/* 防人に守られている駒の、藍の点線の枠 */}
       {marks.guarded && <View style={styles.guard} />}
     </Pressable>
   );
@@ -202,7 +204,6 @@ function Cell({ pos, row, empty, size, marks, onPress }) {
 const styles = StyleSheet.create({
   board: {
     backgroundColor: colors.line, // 枠線の色（マスのすきまから見える）
-    borderRadius: 6,
   },
   cell: {
     position: 'absolute',
@@ -218,10 +219,14 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderStyle: 'dashed',   // 点線
     borderColor: MARK.guard,
-    borderRadius: 6,
+  },
+  last: {
+    position: 'absolute', top: 4, right: 4, width: 7, height: 7,
+    backgroundColor: MARK.last, transform: [{ rotate: '45deg' }],
   },
   jinText: {
-    color: 'rgba(255,255,255,0.13)',
+    color: 'rgba(27,23,18,0.07)',
+    fontFamily: MINCHO,
   },
   placed: {
     position: 'absolute',
@@ -231,9 +236,8 @@ const styles = StyleSheet.create({
   gekikaGlow: {
     ...StyleSheet.absoluteFill,
     margin: -3,
-    borderRadius: 8,
     borderWidth: 3,
-    borderColor: '#ff3b2f',
+    borderColor: colors.red,
   },
   bannerWrap: {
     ...StyleSheet.absoluteFill,

@@ -6,7 +6,10 @@ import { router, useFocusEffect } from 'expo-router';
 import Button from '../src/Button';
 import { loadAccount, fetchRanking, deleteAccount } from '../src/account';
 import { confirmDialog } from '../src/confirm';
-import { colors } from '../src/colors';
+import { colors, MINCHO } from '../src/colors';
+
+// 順位は、昔の書類で使う漢数字（大字）で書く
+const KANJI = ['壱', '弐', '参', '肆', '伍'];
 
 export default function Ranking() {
   const [account, setAccount] = useState(null);
@@ -48,7 +51,7 @@ export default function Ranking() {
       {data && data.top.length === 0 && <Text style={styles.muted}>まだランキングに載っている人はいません</Text>}
       {data && data.top.map((u, i) => (
         <View key={i} style={[styles.row, me && me.rank && u.name === me.name && styles.rowMe]}>
-          <Text style={[styles.rank, u.rank <= 3 && styles.top3]}>{u.rank}</Text>
+          <Text style={[styles.rank, u.rank <= 3 && styles.top3]}>{KANJI[u.rank - 1] ?? u.rank}</Text>
           <Text style={styles.name} numberOfLines={1}>{u.name}</Text>
           <Text style={styles.rating}>{u.rating}</Text>
           <Text style={styles.games}>{u.wins}勝{u.games - u.wins}敗</Text>
@@ -89,23 +92,23 @@ export default function Ranking() {
 const styles = StyleSheet.create({
   loading: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingBottom: 48, gap: 8 },
-  h: { color: colors.accent, fontSize: 17, fontWeight: 'bold', marginTop: 12 },
+  content: { padding: 16, paddingBottom: 48, gap: 0 },
+  h: { color: colors.muted, fontSize: 12, letterSpacing: 2, marginTop: 14, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.ink },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: colors.panel, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56,
+    paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: colors.rule,
   },
-  rowMe: { borderWidth: 2, borderColor: colors.accent },
-  rank: { color: colors.text, fontSize: 18, fontWeight: 'bold', width: 26, textAlign: 'center' },
-  top3: { color: colors.accent },
+  rowMe: { backgroundColor: colors.panel, borderLeftWidth: 3, borderLeftColor: colors.accent },
+  rank: { color: colors.muted, fontSize: 20, fontFamily: MINCHO, width: 28, textAlign: 'center' },
+  top3: { color: colors.accent, fontSize: 24 },
   name: { color: colors.text, fontSize: 15, fontWeight: 'bold', flex: 1 },
-  rating: { color: colors.text, fontSize: 16, fontWeight: 'bold', fontVariant: ['tabular-nums'] },
+  rating: { color: colors.text, fontSize: 20, fontFamily: MINCHO, fontVariant: ['tabular-nums'] },
   games: { color: colors.muted, fontSize: 11, width: 62, textAlign: 'right' },
-  box: { backgroundColor: colors.panel, borderRadius: 8, padding: 14, gap: 6, alignItems: 'flex-start' },
+  box: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.ink, padding: 16, gap: 6, alignItems: 'flex-start' },
   meName: { color: colors.text, fontSize: 17, fontWeight: 'bold' },
   meLine: { color: colors.text, fontSize: 14 },
   muted: { color: colors.muted, fontSize: 13 },
   note: { color: colors.muted, fontSize: 12, lineHeight: 19, marginTop: 12 },
-  warn: { color: '#ff6b5b', fontSize: 14 },
+  warn: { color: colors.red, fontSize: 14 },
   danger: { marginTop: 24, alignItems: 'center' },
 });

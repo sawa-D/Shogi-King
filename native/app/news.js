@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { NEWS, markNewsSeen, markNewsListSeen } from '../src/news';
-import { colors } from '../src/colors';
+import { colors, MINCHO } from '../src/colors';
 
 export default function News() {
   const popup = useLocalSearchParams().popup === '1';
@@ -53,13 +53,13 @@ function NewsItem({ n }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.panel },
+  screen: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
-  title: { color: colors.accent, fontSize: 18, fontWeight: 'bold' },
+  title: { color: colors.ink, fontSize: 20, fontFamily: MINCHO, letterSpacing: 2 },
   close: { position: 'absolute', right: 16, top: 10, padding: 4 },
   closeText: { color: colors.text, fontSize: 26 },
   content: { paddingHorizontal: 20, paddingBottom: 48 },
-  item: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#4a3527', gap: 4 },
+  item: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.rule, gap: 4 },
   itemHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   ver: { color: colors.accent, fontWeight: 'bold', fontSize: 13 },
   date: { color: colors.muted, fontSize: 12 },

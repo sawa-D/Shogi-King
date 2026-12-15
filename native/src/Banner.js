@@ -4,7 +4,7 @@
 //   onDone … 消え終わったら呼ぶ関数
 import { useEffect, useRef } from 'react';
 import { Animated, Text, StyleSheet } from 'react-native';
-import { colors } from './colors';
+import { colors, MINCHO } from './colors';
 
 export default function Banner({ banner, onDone }) {
   const v = useRef(new Animated.Value(0)).current;
@@ -40,25 +40,24 @@ const styles = StyleSheet.create({
   box: {
     paddingVertical: 8,
     paddingHorizontal: 18,
-    borderRadius: 10,
-    backgroundColor: 'rgba(20,12,8,0.95)',
+    backgroundColor: colors.bg,
     borderWidth: 2,
-    borderColor: colors.accent,
+    borderColor: colors.ink,
   },
   gekikaBox: {
-    backgroundColor: 'rgba(120,14,10,0.97)',
-    borderColor: '#ff6b5b',
+    backgroundColor: colors.red,
+    borderColor: colors.ink,
     paddingVertical: 12,
     paddingHorizontal: 28,
   },
   text: {
-    color: colors.accent,
+    color: colors.ink,
+    fontFamily: MINCHO,
     fontSize: 22,
-    fontWeight: 'bold',
     letterSpacing: 2,
   },
   gekikaText: {
-    color: '#fff',
+    color: colors.onAccent,
     fontSize: 34,
   },
 });
