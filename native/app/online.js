@@ -88,8 +88,8 @@ function Menu({ online }) {
             placeholder="12文字まで" placeholderTextColor={colors.muted} autoComplete="nickname" accessibilityLabel="あなたの名前" />
           <Text style={[styles.hint, !!nameMsg && styles.warn]}>{nameMsg || '相手の画面に表示されます'}</Text>
 
-          {/* ② どちらかを選ぶ */}
-          <Step n="弐" title="どちらかを選ぶ" />
+          {/* ② ルーム：作るか、参加するか */}
+          <Step n="弐" title="ルーム" />
           <View style={styles.choice}>
             <Text style={styles.choiceTitle}>ルームを作る</Text>
             <Text style={styles.choiceDesc}>ルームコードが出るので、それを相手に伝えます。</Text>
@@ -101,8 +101,8 @@ function Menu({ online }) {
             <TextInput style={[styles.input, styles.codeInput]} value={code} onChangeText={t => { setCode(t); setCodeMsg(''); }} maxLength={6}
               keyboardType="number-pad" placeholder="000000" placeholderTextColor={colors.rule} accessibilityLabel="ルームコード（6桁）" />
             {!!codeMsg && <Text style={[styles.hint, styles.warn]}>{codeMsg}</Text>}
-            {/* 6桁そろうまでは押せない（押せない理由はボタンの文字で伝える） */}
-            <Button label={digits.length === 6 ? '参加する' : `参加する（あと${6 - digits.length}桁）`} onPress={join} disabled={digits.length !== 6} />
+            {/* 6桁そろうまでは押せない */}
+            <Button label="参加する" onPress={join} disabled={digits.length !== 6} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
