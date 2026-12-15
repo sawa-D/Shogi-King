@@ -1,11 +1,12 @@
 // ランダムマッチの画面
 // 「（はじめてなら）ニックネーム登録 → 相手をさがす → 対局 → 結果（レートの増減）」を、この1つの画面で切り替える
-import { useState, useEffect } from 'react';
-import { View, Text, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { View, Text, TextInput, Animated, Easing, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import OnlineMatch from '../src/OnlineMatch';
 import Button from '../src/Button';
+import Header from '../src/Header';
 import { useOnline } from '../src/useOnline';
 import { useNow } from '../src/Clock';
 import { loadAccount, registerAccount, forgetAccount } from '../src/account';
@@ -41,15 +42,16 @@ export default function RandomMatch() {
   }
   // さがすのをやめた・エラーになった
   return (
-    <Center>
-      <Text style={styles.title}>ランダムマッチ</Text>
-      <Text style={styles.sub}>{account.name} さん</Text>
-      {!!online.menuMessage && <Text style={styles.warn}>{online.menuMessage}</Text>}
-      <View style={styles.buttons}>
-        <Button label="相手をさがす" onPress={() => online.findMatch(account)} />
-        <Button label="戻る" sub onPress={() => router.back()} />
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.headWrap}><Header title="ランダムマッチ" /></View>
+      <View style={styles.center}>
+        <WaitMark char="待" spinning={false} />
+        {/* ニックネームは明朝体のフォントにない文字もあるので、ふつうの文字で出す */}
+        <Text style={styles.waitName}>{account.name} さん</Text>
+        {!!online.menuMessage && <Text style={styles.warn}>{online.menuMessage}</Text>}
+        <Button label="相手をさがす" style={styles.waitButton} onPress={() => online.findMatch(account)} />
       </View>
-    </Center>
+    </SafeAreaView>
   );
 }
 
@@ -102,13 +104,48 @@ function Register({ onDone, message }) {
 function Searching({ online }) {
   const now = useNow(0, true);   // 待った秒数を出すため、0.25秒ごとに描き直す
   const sec = Math.max(0, Math.floor((now - online.searchStart) / 1000));
+  const searching = online.phase === 'searching';
   return (
-    <Center>
-      <ActivityIndicator color={colors.accent} size="large" />
-      <Text style={styles.h}>{online.phase === 'searching' ? '対戦相手をさがしています…' : '相手が見つかりました！'}</Text>
-      <Text style={styles.sub}>{sec}秒</Text>
-      {online.phase === 'searching' && <Button label="やめる" sub onPress={online.cancelSearch} />}
-    </Center>
+    <SafeAreaView style={styles.screen}>
+      {/* 左上の戻る：さがすのをやめてからタイトルへ */}
+      <View style={styles.headWrap}>
+        <Header title="ランダムマッチ" onBack={() => { if (searching) online.cancelSearch(); router.back(); }} />
+      </View>
+      <View style={styles.center}>
+        {/* さがしている間は「待」のまわりの朱の線が回る。見つかったら「対」になり、輪が朱で閉じる */}
+        <WaitMark char={searching ? '待' : '対'} spinning={searching} found={!searching} />
+        <Text style={styles.waitTitle}>{searching ? '対戦相手をさがしています' : '相手が見つかりました'}</Text>
+        <Text style={styles.sub}>{sec}秒</Text>
+        {searching
+          ? <Button label="やめる" sub style={styles.waitButton} onPress={online.cancelSearch} />
+          : <View style={styles.waitButtonSpace} />}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+// 二重丸の中に1文字（デザイン案と同じ形）
+//   外の細い墨の丸 → 内側の太い輪（薄い色の輪の上に、朱の線が4分の1だけ乗っている）
+//   spinning … 朱の線をくるくる回す　found … 輪を全部朱にする
+function WaitMark({ char, spinning, found }) {
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!spinning) return;
+    // 学習ポイント：Animated.loop で「0 → 1 を 1.2 秒で」をくり返す。
+    // 0〜1 を 0〜360度に読みかえて（interpolate）、回転に使う
+    const loop = Animated.loop(Animated.timing(turn, {
+      toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: false,
+    }));
+    loop.start();
+    return () => { loop.stop(); turn.setValue(0); };
+  }, [spinning]);
+  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  return (
+    <View style={styles.outer} accessible accessibilityLabel={found ? '相手が見つかりました' : '対戦相手をさがしています'}>
+      <View style={[styles.ring, found && styles.ringFound]} />
+      {spinning && <Animated.View style={[styles.ring, styles.arc, { transform: [{ rotate }] }]} />}
+      <Text style={[styles.waitChar, found && styles.waitCharFound]}>{char}</Text>
+    </View>
   );
 }
 
@@ -136,6 +173,25 @@ function Result({ online, onAgain }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  headWrap: { paddingHorizontal: 20 },
+  // さがしている画面
+  outer: {
+    width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: colors.ink,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+  },
+  ring: {
+    position: 'absolute', top: 10, left: 10, right: 10, bottom: 10, borderRadius: 65,
+    borderWidth: 3, borderColor: colors.rule,
+  },
+  // 上の辺だけ朱にした輪。これを回すと、朱の線が輪の上を回って見える
+  arc: { borderColor: 'transparent', borderTopColor: colors.accent },
+  ringFound: { borderColor: colors.accent },
+  waitChar: { fontFamily: MINCHO, fontSize: 44, color: colors.ink },
+  waitCharFound: { color: colors.accent },
+  waitTitle: { fontFamily: MINCHO, fontSize: 20, letterSpacing: 2, color: colors.ink, textAlign: 'center' },
+  waitName: { fontSize: 18, fontWeight: 'bold', color: colors.ink, textAlign: 'center' },
+  waitButton: { minWidth: 160, marginTop: 10 },
+  waitButtonSpace: { height: 58 },   // ボタンが消えても、上の文字の位置が動かないように
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   title: { color: colors.ink, fontSize: 28, fontFamily: MINCHO, letterSpacing: 2 },
   h: { color: colors.text, fontSize: 18, fontWeight: 'bold' },
