@@ -36,6 +36,7 @@ export default function Deck() {
   const [note, setNote] = useState('');       // 枚数の下に出す一言
   const [tab, setTab] = useState('piece');    // 表示中のタブ（'piece' / 'cmd'）
   const [open, setOpen] = useState(null);     // 説明の欄を出しているカード（なければ null）
+  const [many, setMany] = useState(false);    // 並び順：false = マナの少ない順、true = マナの多い順
   const [pageW, setPageW] = useState(0);      // 横にめくる1ページの幅（onLayout で測る）
   const pager = useRef(null);                 // 横にめくる ScrollView（タブを押したときに動かすため）
   const goingTo = useRef(null);               // タブを押して、めくっている最中の行き先（指でめくっているときは null）
@@ -182,7 +183,13 @@ export default function Deck() {
         <Tab label="駒カード" n={sum(PIECE_KEYS)} on={tab === 'piece'} onPress={() => goTab('piece')} />
         <Tab label="指令カード" n={sum(CMD_KEYS)} on={tab === 'cmd'} onPress={() => goTab('cmd')} />
         <View style={styles.flex1} />
-        <Text style={[styles.small, styles.sortNote]}>マナの少ない順</Text>
+        {/* 押すと、マナの少ない順 ⇔ 多い順 を切り替える */}
+        <Pressable onPress={() => setMany(!many)} hitSlop={8} accessibilityRole="button"
+          accessibilityLabel={`並び順：マナの${many ? '多い' : '少ない'}順。押すと切り替え`}
+          style={({ pressed }) => [styles.sortBtn, pressed && styles.pressed]}>
+          <Text style={styles.sortText}>マナの{many ? '多い' : '少ない'}順</Text>
+          <Icon name={many ? 'down' : 'up'} size={12} color={colors.muted} width={2} />
+        </Pressable>
       </View>
 
       {/* カードの格子。駒と指令の2ページを横に並べ、指でめくれるようにする
@@ -199,7 +206,11 @@ export default function Deck() {
             onScroll={onPagerScroll} scrollEventThrottle={16}
             onScrollBeginDrag={() => { goingTo.current = null; }}   // 途中で指でさわったら、指の動きに任せる
             onMomentumScrollEnd={() => { goingTo.current = null; }}>
-            {[['piece', PIECE_KEYS], ['cmd', CMD_KEYS]].map(([kind, keys]) => (
+            {[['piece', PIECE_KEYS], ['cmd', CMD_KEYS]].map(([kind, list]) => {
+              // マナの多い順のときは、マナの大きいほうを前に並べ直す（同じマナどうしの順番はそのまま）
+              // sort は元の配列を書き換えてしまうので、[...list] でコピーしてから並べる
+              const keys = many ? [...list].sort((a, b) => CARDS[b].cost - CARDS[a].cost) : list;
+              return (
               <ScrollView key={kind} style={{ width: pageW }} contentContainerStyle={styles.gridContent}>
                 <View style={styles.grid}>
                   {keys.map(k => (
@@ -212,9 +223,9 @@ export default function Deck() {
                   <Dot color={colors.red} label="自分が激化中だけ" />
                   <Dot color={colors.green} label="相手が激化中だけ" />
                 </View>
-                <Text style={[styles.small, styles.swipeHint]}>左右にめくっても、駒と指令を切り替えられます</Text>
               </ScrollView>
-            ))}
+              );
+            })}
           </ScrollView>
         )}
       </View>
@@ -454,13 +465,13 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, color: colors.muted },
   tabTextOn: { color: colors.ink, fontWeight: 'bold' },
   tabN: { fontSize: 11, color: colors.muted, fontWeight: 'normal' },
-  sortNote: { paddingBottom: 10 },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingBottom: 10, paddingLeft: 8 },
+  sortText: { fontSize: 11, color: colors.muted },
 
   // 格子
   // 横にめくる部分は、画面の左右の余白（16）の外まで広げる。めくるとき、端から端まで動いて見えるように
   pagerWrap: { flex: 1, marginHorizontal: -16 },
   gridContent: { paddingTop: 10, paddingBottom: 12, paddingHorizontal: 16 },
-  swipeHint: { marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { height: 98, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', gap: 2 },
   cardOut: { borderStyle: 'dashed', borderColor: colors.muted, backgroundColor: 'transparent' },

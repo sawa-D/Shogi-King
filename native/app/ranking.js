@@ -75,9 +75,8 @@ export default function Ranking() {
       )}
 
       <Text style={styles.note}>
-        ・ランダムマッチの勝ち負けでレートが上がり下がりします（はじめは1500）{'\n'}
-        ・{rules.minGames}戦以上していて、最近{rules.activeDays}日間に対戦した人がランキングに載ります{'\n'}
-        ・ルームコードの対戦とCPU戦は、レートに関係しません
+        ・ランダムマッチの勝ち負けでレートが上がり下がりします{'\n'}
+        ・{rules.minGames}戦以上していて、最近{rules.activeDays}日間に対戦した人がランキングに載ります
       </Text>
 
       {account && (
