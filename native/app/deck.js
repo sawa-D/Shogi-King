@@ -1,7 +1,7 @@
 // Myデッキ（デッキを組む画面）
 // 上から：デッキ名と枚数 → 「デッキの中身」の帯 → 駒・指令のタブ → カードの格子 → ボタン
 // カードを押すと、下から説明の欄（シート）が出てきて、そこで枚数を変える
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, Pressable, Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -35,6 +35,8 @@ export default function Deck() {
   const [note, setNote] = useState('');       // 枚数の下に出す一言
   const [tab, setTab] = useState('piece');    // 表示中のタブ（'piece' / 'cmd'）
   const [open, setOpen] = useState(null);     // 説明の欄を出しているカード（なければ null）
+  const [pageW, setPageW] = useState(0);      // 横にめくる1ページの幅（onLayout で測る）
+  const pager = useRef(null);                 // 横にめくる ScrollView（タブを押したときに動かすため）
   const { width } = useWindowDimensions();
 
   // 画面を開いたときに1回だけ、保存してあるデッキを読み込む
@@ -97,9 +99,22 @@ export default function Deck() {
   else message = note || 'このデッキで対戦できます';
 
   // カードの格子：横に4枚。画面の幅から1枚の幅を計算する（Web の広い画面では 520px まで）
-  const gridW = Math.min(width, 520) - 32;
+  const gridW = (pageW || Math.min(width, 520)) - 32;   // ページの幅から、左右の余白を引いた幅
   const cardW = Math.floor((gridW - 3 * 8) / 4);
-  const keys = tab === 'piece' ? PIECE_KEYS : CMD_KEYS;
+
+  // タブを押したとき：そのページまで横にめくる
+  function goTab(kind) {
+    setTab(kind);
+    if (pager.current && pageW) pager.current.scrollTo({ x: kind === 'cmd' ? pageW : 0, animated: true });
+  }
+
+  // 指でめくっている途中も、半分を越えたらタブの下線を切り替える
+  function onPagerScroll(e) {
+    if (!pageW) return;
+    const i = Math.round(e.nativeEvent.contentOffset.x / pageW);   // 0 = 駒、1 = 指令
+    const kind = i === 1 ? 'cmd' : 'piece';
+    if (kind !== tab) setTab(kind);
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
@@ -144,26 +159,39 @@ export default function Deck() {
 
       {/* タブ：駒カード / 指令カード（右の数字はデッキに入っている枚数） */}
       <View style={styles.tabs} accessibilityRole="tablist">
-        <Tab label="駒カード" n={sum(PIECE_KEYS)} on={tab === 'piece'} onPress={() => setTab('piece')} />
-        <Tab label="指令カード" n={sum(CMD_KEYS)} on={tab === 'cmd'} onPress={() => setTab('cmd')} />
+        <Tab label="駒カード" n={sum(PIECE_KEYS)} on={tab === 'piece'} onPress={() => goTab('piece')} />
+        <Tab label="指令カード" n={sum(CMD_KEYS)} on={tab === 'cmd'} onPress={() => goTab('cmd')} />
         <View style={styles.flex1} />
         <Text style={[styles.small, styles.sortNote]}>マナの少ない順</Text>
       </View>
 
-      {/* カードの格子（種類が増えても、縦にスクロールできる） */}
-      <ScrollView style={styles.flex1} contentContainerStyle={styles.gridContent}>
-        <View style={styles.grid}>
-          {keys.map(k => (
-            <GridCard key={k} k={k} n={cards[k]} width={cardW} selected={open === k} onPress={() => setOpen(k)} />
-          ))}
-        </View>
-        <View style={styles.legend}>
-          <Text style={styles.small}>マナの丸：</Text>
-          <Dot color={colors.ink} label="いつでも" />
-          <Dot color={colors.red} label="自分が激化中だけ" />
-          <Dot color={colors.green} label="相手が激化中だけ" />
-        </View>
-      </ScrollView>
+      {/* カードの格子。駒と指令の2ページを横に並べ、指でめくれるようにする
+          学習ポイント：horizontal（横向き）＋ pagingEnabled（1ページずつ止まる）の ScrollView。
+          その中の各ページは、縦にスクロールする ScrollView（種類が増えても下に続けられる） */}
+      <View style={styles.pagerWrap} onLayout={e => setPageW(e.nativeEvent.layout.width)}>
+        {pageW > 0 && (
+          <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+            onScroll={onPagerScroll} scrollEventThrottle={16}
+            contentOffset={{ x: tab === 'cmd' ? pageW : 0, y: 0 }}>
+            {[['piece', PIECE_KEYS], ['cmd', CMD_KEYS]].map(([kind, keys]) => (
+              <ScrollView key={kind} style={{ width: pageW }} contentContainerStyle={styles.gridContent}>
+                <View style={styles.grid}>
+                  {keys.map(k => (
+                    <GridCard key={k} k={k} n={cards[k]} width={cardW} selected={open === k} onPress={() => setOpen(k)} />
+                  ))}
+                </View>
+                <View style={styles.legend}>
+                  <Text style={styles.small}>マナの丸：</Text>
+                  <Dot color={colors.ink} label="いつでも" />
+                  <Dot color={colors.red} label="自分が激化中だけ" />
+                  <Dot color={colors.green} label="相手が激化中だけ" />
+                </View>
+                <Text style={[styles.small, styles.swipeHint]}>左右にめくっても、駒と指令を切り替えられます</Text>
+              </ScrollView>
+            ))}
+          </ScrollView>
+        )}
+      </View>
 
       {/* 下：ボタン */}
       <SafeAreaView edges={['bottom']} style={styles.foot}>
@@ -398,7 +426,10 @@ const styles = StyleSheet.create({
   sortNote: { paddingBottom: 10 },
 
   // 格子
-  gridContent: { paddingTop: 10, paddingBottom: 12 },
+  // 横にめくる部分は、画面の左右の余白（16）の外まで広げる。めくるとき、端から端まで動いて見えるように
+  pagerWrap: { flex: 1, marginHorizontal: -16 },
+  gridContent: { paddingTop: 10, paddingBottom: 12, paddingHorizontal: 16 },
+  swipeHint: { marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { height: 98, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', gap: 2 },
   cardOut: { borderStyle: 'dashed', borderColor: colors.muted, backgroundColor: 'transparent' },
