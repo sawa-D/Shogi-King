@@ -83,7 +83,7 @@ function Menu({ online }) {
           {!!online.menuMessage && <Text style={styles.warnBox}>{online.menuMessage}</Text>}
 
           {/* ① 名前（作るときも、参加するときも使う） */}
-          <Step n="壱" title="あなたの名前" />
+          <Step n="壱" title="名前" />
           <TextInput style={styles.input} value={name} onChangeText={t => { setName(t); setNameMsg(''); }} maxLength={12}
             placeholder="12文字まで" placeholderTextColor={colors.muted} autoComplete="nickname" accessibilityLabel="あなたの名前" />
           <Text style={[styles.hint, !!nameMsg && styles.warn]}>{nameMsg || '相手の画面に表示されます'}</Text>
@@ -110,7 +110,7 @@ function Menu({ online }) {
   );
 }
 
-// 「壱 あなたの名前」のような小見出し
+// 「壱 名前」のような小見出し
 function Step({ n, title }) {
   return (
     <View style={styles.step}>
