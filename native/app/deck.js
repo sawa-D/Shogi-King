@@ -306,9 +306,12 @@ function Sheet({ k, n, full, onChange, onClose }) {
         <Text style={styles.sheetN}>{n}</Text>
         <SquareButton label="＋" enabled={!atLimit && !full} onPress={() => onChange(k, 1)} />
       </View>
-      {/* ＋が押せないときは、理由を書く */}
-      {atLimit ? <Text style={styles.why}>上限の{limit}枚に達しています</Text>
-        : full ? <Text style={styles.why}>デッキが{CONFIG.DECK_SIZE}枚なので、ほかのカードを減らすと入れられます</Text> : null}
+      {/* ＋が押せないときは、理由を書く。
+          理由がないときも同じ高さの行を空けておく（行が出たり消えたりすると、欄の高さが変わって上下に動いて見えるため） */}
+      <Text style={styles.why} numberOfLines={1}>
+        {atLimit ? `上限の${limit}枚に達しています`
+          : full ? `デッキが${CONFIG.DECK_SIZE}枚なので、ほかのカードを減らすと入れられます` : ' '}
+      </Text>
       <Text style={styles.why}>外側を押しても閉じます</Text>
     </SafeAreaView>
   );
@@ -416,7 +419,7 @@ const styles = StyleSheet.create({
   stripHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 },
   strip: {
     flexGrow: 0, flexShrink: 0,              // 中身が増えても、枠の高さは変えない
-    height: 2 * CHIP_H + 6 + 16,             // 2段ぶん（カード2枚＋すきま＋上下の余白）
+    height: 2 * CHIP_H + 6 + 16 + 12,        // 2段ぶん（カード2枚＋すきま＋上下の余白）＋3段目の上を少しのぞかせる
     marginTop: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink,
   },
   stripContent: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8, paddingRight: 8 },
@@ -496,5 +499,5 @@ const styles = StyleSheet.create({
   square: { width: 48, height: 48, borderWidth: 1, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   squareText: { fontSize: 22, color: colors.ink },
   sheetN: { fontFamily: MINCHO, fontSize: 28, color: colors.ink, width: 36, textAlign: 'center' },
-  why: { fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: -4 },
+  why: { fontSize: 11, lineHeight: 16, height: 16, color: colors.muted, textAlign: 'center', marginTop: -4 },
 });
