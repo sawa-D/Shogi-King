@@ -11,6 +11,8 @@ const PATHS = {
   soundOff: ['M11 5 6 9H3v6h3l5 4z', 'M16 9l5 6', 'M21 9l-5 6'],
   back: ['M15 6l-6 6 6 6'],
   next: ['M9 6l6 6-6 6'],
+  pen: ['M4 20h4L19 9l-4-4L4 16z'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
 };
 
 export function Icon({ name, size = 20, color = colors.ink, width = 1.6 }) {
