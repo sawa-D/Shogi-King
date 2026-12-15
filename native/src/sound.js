@@ -22,6 +22,9 @@ const KEY_SOUND = 'shogiking.sound.v1';   // Web 版と同じ名前（'on' / 'of
 let on = true;          // 音を出すか
 let players = null;     // 再生する道具（最初に使うときに作る）
 let bgmNow = null;      // 今流している BGM（'bgmGame' / 'bgmGekika' / null）
+let sePool = null;      // 効果音のプレーヤー（同じ音を2つずつ持ち、交互に使う）
+const seTurn = {};      // 次にどちらのプレーヤーを使うか（音の名前 → 0 か 1）
+const SE_NAMES = ['move', 'gekika'];
 
 // アプリの起動時に1回呼ぶ
 export async function initSound() {
@@ -35,7 +38,8 @@ export async function initSound() {
     const unlock = () => {
       document.removeEventListener('pointerdown', unlock, true);
       const p = getPlayers();
-      for (const [name, player] of Object.entries(p)) {
+      const all = [...Object.entries(p), ...SE_NAMES.map(s => [s, sePool[s][1]])];
+      for (const [name, player] of all) {
         if (name === bgmNow) continue;   // 流している曲は止めない
         const vol = player.volume;
         player.volume = 0;
@@ -59,7 +63,16 @@ function getPlayers() {
     players = {};
     for (const [name, file] of Object.entries(FILES)) players[name] = createAudioPlayer(file);
     for (const b of ['bgmGame', 'bgmGekika']) { players[b].loop = true; players[b].volume = BGM_VOLUME; }
-    for (const s of ['move', 'gekika']) players[s].volume = SE_VOLUME;
+    for (const s of SE_NAMES) players[s].volume = SE_VOLUME;
+    // 効果音はもう1つずつ作っておく。自分の手のすぐあとに相手の手が来ても、
+    // 鳴っている途中の音を止めずに、もう片方で鳴らせる
+    sePool = {};
+    for (const s of SE_NAMES) {
+      const extra = createAudioPlayer(FILES[s]);
+      extra.volume = SE_VOLUME;
+      sePool[s] = [players[s], extra];
+      seTurn[s] = 0;
+    }
   }
   return players;
 }
@@ -94,9 +107,18 @@ export function stopBgm() {
 // name … 'move'（駒を指す音）か 'gekika'（激化）
 export function playSe(name) {
   if (!on) return;
-  const p = getPlayers()[name];
-  p.seekTo(0);   // 鳴っている途中でも、最初から鳴らし直す
-  p.play();
+  getPlayers();
+  const i = seTurn[name];
+  seTurn[name] = 1 - i;          // 次はもう片方を使う
+  const p = sePool[name][i];
+  // 最初まで巻き戻してから鳴らす。
+  // 学習ポイント：seekTo は「すぐには終わらない処理」（Promise を返す）。
+  // iPhone では、巻き戻しが終わる前に play() すると、音が出ないことがある。
+  // そこで .then(...) で「巻き戻しが終わってから」鳴らす
+  p.pause();
+  Promise.resolve(p.seekTo(0))
+    .catch(() => {})
+    .then(() => p.play());
 }
 
 // ---------- 振動（触ったときの手応え） ----------
