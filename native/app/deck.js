@@ -26,6 +26,7 @@ const fullCards = base => Object.fromEntries(KEYS.map(k => [k, base[k] || 0]));
 // マナの丸の色：墨＝いつでも、朱＝自分が激化中だけ、緑＝相手が激化中だけ
 const costColor = d => d.requires === 'self' ? colors.red : d.requires === 'opp' ? colors.green : colors.ink;
 const whenText = d => d.requires === 'self' ? '自分が激化中だけ使える' : d.requires === 'opp' ? '相手が激化中だけ使える' : 'いつでも使える';
+const CHIP_H = 44;   // デッキの中身の、小さなカード1枚の高さ
 const limitText = k => Engine.cardLimit(k) === Infinity ? '∞' : Engine.cardLimit(k);
 
 export default function Deck() {
@@ -37,6 +38,8 @@ export default function Deck() {
   const [open, setOpen] = useState(null);     // 説明の欄を出しているカード（なければ null）
   const [pageW, setPageW] = useState(0);      // 横にめくる1ページの幅（onLayout で測る）
   const pager = useRef(null);                 // 横にめくる ScrollView（タブを押したときに動かすため）
+  const stripRef = useRef(null);              // デッキの中身の ScrollView（スクロールバーを一瞬見せるため）
+  const stripRows = useRef(0);                // デッキの中身が今何段か
   const { width } = useWindowDimensions();
 
   // 画面を開いたときに1回だけ、保存してあるデッキを読み込む
@@ -145,7 +148,16 @@ export default function Deck() {
         <Text style={styles.label}>デッキの中身</Text>
         <Text style={styles.small}>押すと1枚減らす</Text>
       </View>
-      <View style={styles.strip}>
+      {/* 枠の高さは2段ぶんで固定。3段以上になったら、枠の中を縦にスクロールして見る
+          （枠が伸びると、下のタブや一覧の位置がずれてしまうため） */}
+      <ScrollView ref={stripRef} style={styles.strip} contentContainerStyle={styles.stripContent}
+        showsVerticalScrollIndicator persistentScrollbar
+        onContentSizeChange={(w, h) => {
+          // 段が増えて枠からはみ出したときは、スクロールバーを一瞬見せて「まだ下にある」と知らせる
+          const rows = Math.round((h - 16 + 6) / (CHIP_H + 6));
+          if (rows > 2 && rows > stripRows.current && stripRef.current) stripRef.current.flashScrollIndicators();
+          stripRows.current = rows;
+        }}>
         {ALL_KEYS.filter(k => cards[k] > 0).map(k => (
           <Pressable key={k} onPress={() => change(k, -1)} accessibilityRole="button"
             accessibilityLabel={`${CARDS[k].name} ${cards[k]}枚。押すと1枚減らす`}
@@ -155,7 +167,7 @@ export default function Deck() {
           </Pressable>
         ))}
         {total === 0 && <Text style={styles.small}>まだ何も入っていません</Text>}
-      </View>
+      </ScrollView>
 
       {/* タブ：駒カード / 指令カード（右の数字はデッキに入っている枚数） */}
       <View style={styles.tabs} accessibilityRole="tablist">
@@ -403,11 +415,13 @@ const styles = StyleSheet.create({
   // デッキの中身
   stripHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 },
   strip: {
-    flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6, paddingVertical: 8,
-    borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink, minHeight: 62,
+    flexGrow: 0, flexShrink: 0,              // 中身が増えても、枠の高さは変えない
+    height: 2 * CHIP_H + 6 + 16,             // 2段ぶん（カード2枚＋すきま＋上下の余白）
+    marginTop: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.ink,
   },
+  stripContent: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8, paddingRight: 8 },
   chip: {
-    width: 38, height: 44, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.panel,
+    width: 38, height: CHIP_H, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.panel,
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   chipKanji: { fontFamily: MINCHO, fontSize: 19, color: colors.ink },
