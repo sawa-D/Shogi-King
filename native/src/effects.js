@@ -44,7 +44,8 @@ export function effectsFor(events, me) {
         if (ev.p === me && !banner) banner = { text: 'YOUR TURN', kind: 'turn' };
         break;
       case 'gekika':
-        banner = { text: ev.p === me ? '激化！' : 'CPU 激化！', kind: 'gekika' };   // 激化はターン開始より優先
+        // 相手のときは「相手が激化！」（CPU 戦でもオンラインでも同じ言葉にする）。激化はターン開始より優先
+        banner = { text: ev.p === me ? '激化！' : '相手が激化！', kind: 'gekika' };
         break;
     }
   }
