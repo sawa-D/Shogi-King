@@ -5,14 +5,14 @@
     "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "io.github.sawad.shogiking.rn"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1d1410",
+        "backgroundColor": "#c8361d",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,13 +25,21 @@
       "lang": "ja",
       "name": "Shogi King",
       "shortName": "Shogi King",
-      "themeColor": "#1d1410",
-      "backgroundColor": "#1d1410"
+      "themeColor": "#f2ebdd",
+      "backgroundColor": "#f2ebdd"
     },
-    "backgroundColor": "#1d1410",
+    "backgroundColor": "#f2ebdd",
     "plugins": [
       "expo-router",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#f2ebdd"
+        }
+      ]
     ],
     "scheme": "shogiking-rn",
     "experiments": {
