@@ -1,0 +1,24 @@
+/* プライバシーポリシー・サポートのページの見た目（アプリと同じ「墨と朱」） */
+:root { --bg:#f2ebdd; --ink:#1b1712; --red:#c8361d; --muted:#6b5f50; --rule:#cfc3ad; --panel:#f7f1e3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 16px; line-height: 1.85; -webkit-text-size-adjust: 100%; }
+main { max-width: 680px; margin: 0 auto; padding: 40px 20px 72px; }
+.brand { font-size: 11px; letter-spacing: .32em; color: var(--muted); margin: 0; }
+h1 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800; font-size: clamp(22px, 6.4vw, 30px); letter-spacing: .04em; line-height: 1.4;
+  margin: 8px 0 4px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+h2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800; font-size: 20px; letter-spacing: .04em;
+  margin: 36px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+h2 .n { color: var(--red); margin-right: .4em; }
+p, li { margin: 6px 0; }
+ul { padding-left: 1.3em; }
+.meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.box { background: var(--panel); border: 1px solid var(--ink); padding: 16px 18px; margin: 16px 0; }
+.mail { font-size: 19px; font-weight: 700; color: var(--red); word-break: break-all; }
+a { color: var(--red); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--rule); }
+th { width: 34%; font-weight: 700; }
+footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--ink); font-size: 13px; color: var(--muted); }
+footer a { margin-right: 1.2em; }

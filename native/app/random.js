@@ -11,6 +11,7 @@ import { useOnline } from '../src/useOnline';
 import { useNow } from '../src/Clock';
 import { loadAccount, registerAccount, forgetAccount, fetchRanking } from '../src/account';
 import NameCard from '../src/NameCard';
+import { TextLink, PRIVACY_URL } from '../src/links';
 import { loadName } from '../src/online';
 import { colors, MINCHO } from '../src/colors';
 
@@ -99,6 +100,8 @@ function Register({ onDone, message }) {
         <TextInput style={styles.input} value={name} onChangeText={setName} maxLength={12}
           placeholder="12文字まで" placeholderTextColor={colors.muted} autoFocus />
         <Text style={styles.hint}>ほかの人と同じ名前や、ふさわしくない言葉は使えません。{'\n'}あとから名前は変えられません。</Text>
+        {/* 登録する前に、どんな情報を保存するかを読めるようにしておく */}
+        <Text style={styles.hint}>登録すると、ニックネームとレートがサーバーに保存されます（<TextLink url={PRIVACY_URL}>プライバシーポリシー</TextLink>）</Text>
         <View style={styles.buttons}>
           <Button label={busy ? '登録しています…' : '登録して対戦する'} onPress={submit} disabled={busy || !name.trim()} />
           <Button label="戻る" sub onPress={() => router.back()} />

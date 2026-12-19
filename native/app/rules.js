@@ -3,6 +3,8 @@
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { CARDS, CONFIG, ROWS, COLS } from '../src/game';
 import { colors, MINCHO } from '../src/colors';
+import { TextLink, PRIVACY_URL, SUPPORT_URL, CONTACT_MAIL } from '../src/links';
+import { APP_VERSION } from '../src/news';
 
 const pieceCards = Object.values(CARDS).filter(d => d.kind === 'piece' && !d.token);
 const commandCards = Object.values(CARDS).filter(d => d.kind === 'cmd');
@@ -65,6 +67,15 @@ export default function Rules() {
       ]} />
       <Section title="駒カード" items={pieceCards.map(cardLine)} />
       <Section title="指令カード" items={commandCards.map(cardLine)} />
+
+      {/* このアプリについて：プライバシーポリシー・サポート・問い合わせ先（App Store の決まりで、アプリの中にも必要） */}
+      <View style={styles.section}>
+        <Text style={styles.h}>このアプリについて</Text>
+        <Text style={styles.li}>・<TextLink url={PRIVACY_URL}>プライバシーポリシー</TextLink></Text>
+        <Text style={styles.li}>・<TextLink url={SUPPORT_URL}>サポート・お問い合わせ</TextLink>（迷惑なニックネームの通報もこちら）</Text>
+        <Text style={styles.li}>・メール：<TextLink url={`mailto:${CONTACT_MAIL}`}>{CONTACT_MAIL}</TextLink></Text>
+        <Text style={[styles.li, styles.ver]}>Shogi King v{APP_VERSION}</Text>
+      </View>
     </ScrollView>
   );
 }
@@ -92,6 +103,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.ink,
   },
+  ver: { color: colors.muted, fontSize: 12, marginTop: 4 },
   li: {
     color: colors.text,
     fontSize: 14,
