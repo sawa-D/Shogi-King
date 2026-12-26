@@ -1,14 +1,17 @@
 {
   "expo": {
     "name": "Shogi King",
-    "slug": "shogi-king-rn",
+    "slug": "shogi-king",
     "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "io.github.sawad.shogiking.rn"
+      "bundleIdentifier": "io.github.sawad.shogiking",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +20,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "io.github.sawad.shogiking.rn"
+      "package": "io.github.sawad.shogiking"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -41,7 +44,7 @@
         }
       ]
     ],
-    "scheme": "shogiking-rn",
+    "scheme": "shogiking",
     "experiments": {
       "baseUrl": "/Shogi-King"
     }

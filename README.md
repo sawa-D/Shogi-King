@@ -255,3 +255,18 @@ Myデッキはブラウザの localStorage に保存されます（端末・ブ�
 
 ## 数値の調整方法
 `js/config.js` の `CONFIG`（盤の広さ、初期手札、マナ、デッキ構成）と `CARDS`（各カードのコスト・動き・説明）を書き換えます。
+
+## App Store に出すためのビルド（native フォルダ）
+- バンドル ID：`io.github.sawad.shogiking`（App Store に出したあとは変えられない）
+- 本番ビルドの設定は `native/eas.json`。ビルドは Expo のクラウド（EAS Build）で行うので、Mac はいらない
+  - `production` … App Store・TestFlight 用。ビルド番号は EAS が自動で1つずつ上げる（`autoIncrement`）
+  - `preview` … 登録した端末にだけ配る試し用
+- 手順（PC のコマンドプロンプトで、native フォルダで）
+  ```
+  npm install -g eas-cli
+  eas login                 # Expo のアカウントでログイン
+  eas init                  # 初回だけ。Expo にプロジェクトを作る（app.json に projectId が書き込まれる）
+  eas build --platform ios --profile production    # Apple のアカウントでのログインを聞かれる
+  eas submit --platform ios --latest                # App Store Connect にアップロード → TestFlight
+  ```
+- 通信は HTTPS だけなので、`ITSAppUsesNonExemptEncryption: false`（暗号化の申告は不要）にしてある
