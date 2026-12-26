@@ -9,6 +9,7 @@ import { loadAccount, fetchRanking } from '../src/account';
 import { hasUnreadNews, hasNewsDot, APP_VERSION } from '../src/news';
 import SoundButton from '../src/SoundButton';
 import { Icon, IconButton } from '../src/Icon';
+import { openContactMail } from '../src/links';
 import Button from '../src/Button';
 import NameCard from '../src/NameCard';
 import { colors, MINCHO } from '../src/colors';
@@ -50,6 +51,8 @@ export default function Title() {
         <View style={styles.icons}>
           <IconButton name="bell" label="お知らせ" dot={newsDot} onPress={() => router.push('/news')} />
           <IconButton name="book" label="ルール" onPress={() => router.push('/rules')} />
+          {/* お問い合わせ：メールのアプリが開く（迷惑なニックネームの通報もここから） */}
+          <IconButton name="mail" label="お問い合わせ" onPress={openContactMail} />
           <SoundButton />
         </View>
       </View>
